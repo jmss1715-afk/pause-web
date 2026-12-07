@@ -133,7 +133,7 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
 .mix-foot span{flex:1;font-size:10px;line-height:1.4;color:rgba(255,255,255,.5);font-weight:600}
 
 /* ── 플로팅 채팅 말풍선 (터치 방해 없음) ─────────────── */
-.chat-bubbles{position:absolute;left:0;right:0;top:30%;bottom:11%;z-index:4;pointer-events:none;overflow:hidden}
+.chat-bubbles{position:absolute;left:0;right:0;top:35%;bottom:11%;z-index:4;pointer-events:none;overflow:hidden}
 .cbub{position:absolute;max-width:58%;display:flex;flex-direction:column;gap:1px;padding:7px 10px 8px;
   border-radius:13px 13px 13px 4px;background:rgba(10,16,28,.84);border:1px solid rgba(255,255,255,.20);
   box-shadow:0 10px 26px rgba(0,0,0,.45);backdrop-filter:blur(9px);
