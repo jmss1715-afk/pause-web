@@ -35,21 +35,42 @@
     return out;
   }
 
+  function isAmb(a) { return /^amb_/.test(a.getAttribute('data-src') || ''); }
+
+  /* 배경음 실제 음소거 — iOS 는 audio.volume 을 무시하므로 muted+pause 로 끊는다 */
+  function bgOn() { return V.bg > 0.001; }
+
   function apply() {
     sync();
+    var ambHook = window.__1MIN_AMB, reapply = window.__1MIN_REAPPLY;
     ambientEls().forEach(function (a) {
-      try { a.volume = V.bg; } catch (e) {}
+      try {
+        if (!bgOn()) {
+          if (!a.muted) a.muted = true;
+          if (!a.paused) a.pause();
+        } else {
+          try { a.volume = V.bg; } catch (e) {}
+          if (typeof ambHook !== 'function') {
+            if (a.muted) a.muted = false;
+            if (a.paused) { var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+          }
+        }
+      } catch (e) {}
     });
     // 본체의 반복 재생(담배 연기·전자담배·비타민)은 base 에 배율을 곱해 다시 맞춘다
     try {
       var all = document.querySelectorAll('audio');
       for (var i = 0; i < all.length; i++) {
         var a = all[i];
-        if (a.__base != null && a.loop && !/^amb_/.test(a.getAttribute('data-src') || '')) {
+        if (a.__base != null && a.loop && !isAmb(a)) {
           try { a.volume = a.__base * V.sfx; } catch (e) {}
+          if (!(V.sfx > 0.001)) { try { a.muted = true; } catch (e) {} }
         }
       }
     } catch (e) {}
+    // 본체 번들(소리 토글·배경 재생)에도 같은 상태를 반영
+    if (typeof reapply === 'function') { try { reapply(); } catch (e) {} }
+    else if (typeof ambHook === 'function') { try { ambHook(); } catch (e) {} }
     try { document.dispatchEvent(new CustomEvent('1min:vol')); } catch (e) {}
     render();
   }
@@ -156,7 +177,19 @@
       var t = e.target;
       if (t && t.closest && t.closest('#mixBtn,[data-mix]')) { openSheet(); }
     }, true);
-    setInterval(function () { ambientEls().forEach(function (a) { if (Math.abs((a.volume || 0) - V.bg) > 0.02) { try { a.volume = V.bg; } catch (e) {} } }); }, 1200);
+    // 안전망: 씬 전환·외부 코드가 배경음을 되살려도 0% 상태를 계속 지킨다
+    setInterval(function () {
+      ambientEls().forEach(function (a) {
+        try {
+          if (!bgOn()) {
+            if (!a.muted) a.muted = true;
+            if (!a.paused) a.pause();
+          } else if (Math.abs((a.volume || 0) - V.bg) > 0.02) {
+            a.volume = V.bg;
+          }
+        } catch (e) {}
+      });
+    }, 600);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

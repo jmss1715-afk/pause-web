@@ -70,6 +70,23 @@
     return Math.max(0, Math.min(1, v));
   }
 
+  /* iOS 는 audio.volume 대입을 무시해 읽으면 늘 1 이 된다.
+     대입값을 따로 기억해 GainNode 게인과 믹서가 그 값을 쓰게 한다. */
+  try {
+    var vd = Object.getOwnPropertyDescriptor(proto, 'volume');
+    if (vd && vd.set && vd.get && vd.configurable) {
+      Object.defineProperty(proto, 'volume', {
+        configurable: true,
+        enumerable: vd.enumerable,
+        get: function () { return this.__vol != null ? this.__vol : vd.get.call(this); },
+        set: function (v) {
+          this.__vol = v;
+          try { vd.set.call(this, v); } catch (e) {}
+        }
+      });
+    }
+  } catch (e) {}
+
   function playUrl(src, el) {
     var url = abs(src);
     var buf = buffers[url];

@@ -97,13 +97,14 @@
     if (masterMuted) return;
     var arr = pools[key];
     if (!arr || !arr.length) return;
+    var vmul = (window.__1MIN_V ? window.__1MIN_V.sfx : 1);
+    if (!(vmul > 0.001)) return;            // 효과음 0% — iOS 에서도 확실히 무음
     var a = arr[poolIdx[key] % arr.length];
     poolIdx[key]++;
     try {
       a.muted = false;
       a.pause();
       a.currentTime = 0;
-      var vmul = (window.__1MIN_V ? window.__1MIN_V.sfx : 1);
       a.volume = clamp((vol == null ? SFX[key][1] : vol) * vmul, 0, 1);
       a.playbackRate = rate || (0.94 + Math.random() * 0.12);
       var p = a.play();
