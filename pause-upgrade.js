@@ -11,13 +11,13 @@
   /* ═══════════ 1. 플로팅 연기 채팅 ═══════════ */
   var layer = null, active = [], MAXF = 7;
   var LANES = [
-    { x: .50, dy: 0 },
-    { x: .34, dy: 26 },
-    { x: .66, dy: 26 },
-    { x: .43, dy: 60 },
-    { x: .57, dy: 60 },
-    { x: .27, dy: 96 },
-    { x: .73, dy: 96 }
+    { x: .50, dy: -6 },
+    { x: .28, dy: 44 },
+    { x: .72, dy: 44 },
+    { x: .40, dy: 96 },
+    { x: .60, dy: 96 },
+    { x: .24, dy: 150 },
+    { x: .76, dy: 150 }
   ];
 
   function buildLayer() {
@@ -29,9 +29,13 @@
     app.appendChild(layer);
   }
 
+  function rndJ(n) { return (Math.random() - .5) * 2 * n; }
   function lanePick() {
     var used = {}, i;
-    for (i = 0; i < active.length; i++) used[active[i].lane] = (used[active[i].lane] || 0) + 1;
+    for (i = 0; i < active.length; i++) {
+      var age = Date.now() - active[i].t;
+      used[active[i].lane] = (used[active[i].lane] || 0) + (age < 2600 ? 2 : 1);
+    }
     var best = 0, bestN = 99;
     for (i = 0; i < LANES.length; i++) {
       var n = used[i] || 0;
@@ -61,8 +65,8 @@
     el.appendChild(nick);
     el.appendChild(txt);
 
-    var baseX = (sr.left - r.left) + sr.width * L.x;
-    var baseY = (sr.top - r.top) + sr.height * .52 + L.dy;
+    var baseX = (sr.left - r.left) + sr.width * L.x + rndJ(6);
+    var baseY = (sr.top - r.top) + sr.height * .50 + L.dy;
     var driftX = (Math.random() < .5 ? -1 : 1) * (10 + Math.random() * 26);
     var rise = 96 + Math.random() * 62;
 
