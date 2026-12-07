@@ -352,7 +352,7 @@
       cx = cw / 2;
       cy = ch * 0.52;
       R = Math.min(cw * 0.30, ch * 0.29);
-      if (S.birth === 0) reset(true);
+      if (S.birth === 0) { S.type = (ITEMS.wax[picks.wax] || ITEMS.wax[0]).id; reset(true); }
     }
 
     function reset(silent) {
@@ -1112,7 +1112,7 @@
       cx = cw / 2;
       cy = ch * 0.52;
       R = Math.min(cw * 0.31, ch * 0.26);
-      if (S.birth === 0) reset(true);
+      if (S.birth === 0) { S.type = (ITEMS.slime[picks.slime] || ITEMS.slime[0]).id; reset(true); }
     }
 
     function reset(silent) {
