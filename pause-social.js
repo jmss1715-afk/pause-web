@@ -328,7 +328,7 @@
     presenceCh.on('presence', { event: 'sync' }, function () { onLobbyPresence(); });
     presenceCh.on('presence', { event: 'join' }, function (res) {
       if (!res || !res.newPresences || isSecret()) return;
-      noteJoin(res.newPresences, true);
+      noteJoin(res.newPresences, true, 'lobby');
     });
     presenceCh.subscribe(function (st) {
       if (st === 'SUBSCRIBED') {
@@ -347,7 +347,8 @@
 
   /* 입장 알림은 사람마다 한 번만 (presence join이 여러 번 와도 중복 없음) */
   var joinSeen = {};
-  function noteJoin(list, sameRoomOnly) {
+  var joinLog = [];
+  function noteJoin(list, sameRoomOnly, src) {
     if (!list) return;
     list.forEach(function (p) {
       if (!p || !p.nick) return;
@@ -355,8 +356,11 @@
       if (!p.id && p.nick === nick) return;   // 내 presence가 id 없이 오는 경우
       if (sameRoomOnly && p.room !== curRoom.id) return;
       var k = roomKey() + '|' + (p.nick || p.id);
-      if (joinSeen[k]) return;
-      joinSeen[k] = 1;
+      var now = Date.now();
+      if (joinSeen[k] && now - joinSeen[k] < 10000) return;
+      joinSeen[k] = now;
+      if (joinLog.length > 30) joinLog.shift();
+      joinLog.push({ src: src || '', nick: p.nick, at: now });
       addSystem(p.nick + ' 님이 들어왔어요');
     });
   }
@@ -401,7 +405,7 @@
     });
     ch.on('presence', { event: 'join' }, function (res) {
       if (ch !== roomCh || !isSecret() || !res || !res.newPresences) return;
-      noteJoin(res.newPresences, false);
+      noteJoin(res.newPresences, false, 'room');
     });
     ch.on('presence', { event: 'sync' }, function () {
       if (ch === roomCh) onRoomPresence(false);
@@ -947,6 +951,7 @@
     showGate: showGate,
     confirmNick: confirmNick,
     me: function () { return cpMe ? cpMe.textContent : ''; },
+    joins: function () { return joinLog.slice(-10); },
     secretCode: function () { return isSecret() ? curRoom.code : ''; },
     setPanel: setPanel,
     switchRoom: function (id) { switchRoom({ kind: 'fixed', id: id }); },
