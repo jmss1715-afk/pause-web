@@ -1009,6 +1009,21 @@
     });
   });
 
+  /* ── 메로나 후원 버튼 클릭 집계 (실제 송금 여부와 무관) ── */
+  var melonEl = $('melonBtn');
+  if (melonEl) {
+    melonEl.addEventListener('click', function () {
+      try {
+        if (!client) return;
+        client.from('melona_clicks').insert([{
+          visitor_id: visitorId,
+          device_type: deviceType(),
+          nickname: nick || null
+        }]).then(function () {}).catch(function () {});
+      } catch (e) {}
+    });
+  }
+
   /* ── 시작 ── */
   var startCode = urlRoomCode();
   var savedRoom = read('room', 'global');

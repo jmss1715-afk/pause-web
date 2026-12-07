@@ -165,7 +165,7 @@
   var mode = load('asmr.mode', 'wax');
   if (['wax', 'slime', 'metal'].indexOf(mode) < 0) mode = 'wax';
   var picks = {
-    wax: clamp(parseInt(load('asmr.wax', '0'), 10) || 0, 0, 5),
+    wax: clamp(parseInt(load('asmr.wax', '0'), 10) || 0, 0, 8),
     slime: clamp(parseInt(load('asmr.slime', '0'), 10) || 0, 0, 3),
     metal: clamp(parseInt(load('asmr.metal', '0'), 10) || 0, 0, 2)
   };
@@ -180,7 +180,10 @@
       { n: '레인보우 솜사탕', e: '🌈', id: 'rainbow' },
       { n: '계란후라이', e: '🍳', id: 'egg' },
       { n: '딸기 하트', e: '🍓', id: 'strawberry' },
-      { n: '오로라 펄', e: '🌌', id: 'aurora' }
+      { n: '오로라 펄', e: '🌌', id: 'aurora' },
+      { n: '곰돌이 도넛', e: '🍩', id: 'donut_bear' },
+      { n: '냥이 도넛', e: '🍩', id: 'donut_cat' },
+      { n: '토끼 도넛', e: '🍩', id: 'donut_rabbit' }
     ],
     slime: [
       { n: '황금 생꿀', e: '🍯', id: 'honey' },
@@ -289,13 +292,29 @@
         shell: ['#a8fff2', '#7b7bff', '#2a1f63'], rim: '#d6ffff',
         inner: ['#c9fbff', '#9c8dff', '#4b3a9b'], innerStyle: 'pearl',
         spot: 'rgba(220,255,255,.6)', iri: true
+      },
+      donut_bear: {
+        shell: ['#fff2fa', '#f9c9e4', '#c07fa6'], rim: '#fff7fc',
+        inner: ['#fff4f6', '#ffd2de', '#e0859c'], innerStyle: 'cream',
+        donut: 'bear', glaze: '#f7b6d6', glazeHi: '#ffe3f1', sprinkles: true
+      },
+      donut_cat: {
+        shell: ['#eef8ff', '#bfe0f5', '#6c9bbb'], rim: '#f7fcff',
+        inner: ['#fffdf4', '#f3e9d3', '#bfa87f'], innerStyle: 'cream2',
+        donut: 'cat', glaze: '#a9d6f2', glazeHi: '#ddf2ff', sprinkles: true
+      },
+      donut_rabbit: {
+        shell: ['#fffaf0', '#f6e4bd', '#bfa06a'], rim: '#fffdf6',
+        inner: ['#fff4c9', '#ffdc84', '#c08a1c'], innerStyle: 'custard',
+        donut: 'rabbit', glaze: '#f6dfb2', glazeHi: '#fff6dc', sprinkles: true
       }
     };
 
     var S = {
       type: 'honey', off: new Float32Array(N), vel: new Float32Array(N), rest: new Float32Array(N),
       cracks: [], holes: [], frags: [], dots: [], bubbles: [], dents: [], ripples: [],
-      stress: 0, broken: false, press: null, hold: 0, birth: 0, seed: 1, chips: 0, drag: null
+      stress: 0, broken: false, press: null, hold: 0, birth: 0, seed: 1, chips: 0, drag: null,
+      donut: null
     };
     var cx = 0, cy = 0, R = 100, lastHit = 0;
 
@@ -312,6 +331,9 @@
       }
       if (S.type === 'rainbow') {
         return 1 + .022 * Math.sin(a * 4 + S.seed);
+      }
+      if (S.donut) {
+        return 1 + .016 * Math.sin(a * 3 + S.seed) + .01 * Math.sin(a * 6 - S.seed);
       }
       return 1 + .012 * Math.sin(a * 3 + S.seed * .7);
     }
@@ -350,6 +372,8 @@
       S.broken = false;
       S.chips = 0;
       S.press = null;
+      S.donut = TYPES[S.type] && TYPES[S.type].donut ? TYPES[S.type].donut : null;
+      S.drag = null;
       S.birth = performance.now();
       // 표면 스펙클 · 속 내용물
       S.dots = [];
@@ -424,6 +448,7 @@
       var a = Math.atan2(ly, lx);
       var bound = radiusAt(a);
       if (d > bound * 1.06) return;
+      if (S.donut && d < holeR() * 1.04) return;
       lastHit = performance.now();
       var t = type();
       var depthR = (S.broken ? .055 : .105) * R * (deep ? 1.45 : 1) * (1 - .45 * clamp(d / bound, 0, 1));
@@ -474,6 +499,64 @@
         else play('waxPress', .3);
         haptic(4);
       }
+    }
+
+    function drawEars(c) {
+      if (!S.donut) return;
+      var t = type();
+      var g = c.createLinearGradient(cx - R, cy - R, cx + R, cy);
+      g.addColorStop(0, t.glazeHi || t.shell[0]);
+      g.addColorStop(.55, t.glaze || t.shell[1]);
+      g.addColorStop(1, t.shell[2]);
+      c.save();
+      c.shadowColor = 'rgba(10,6,2,.28)';
+      c.shadowBlur = 16;
+      c.shadowOffsetY = 4;
+      c.fillStyle = g;
+      var i, sx;
+      if (S.donut === 'bear') {
+        for (i = 0; i < 2; i++) {
+          sx = i ? .58 : -.58;
+          c.beginPath();
+          c.arc(cx + sx * R, cy - R * .86, R * .24, 0, TAU());
+          c.fill();
+        }
+      } else if (S.donut === 'cat') {
+        for (i = 0; i < 2; i++) {
+          sx = i ? .5 : -.5;
+          c.beginPath();
+          c.moveTo(cx + sx * R - R * .18, cy - R * .60);
+          c.quadraticCurveTo(cx + sx * R - R * .02, cy - R * 1.22, cx + sx * R + R * .19, cy - R * .84);
+          c.quadraticCurveTo(cx + sx * R + R * .05, cy - R * .66, cx + sx * R - R * .18, cy - R * .60);
+          c.closePath();
+          c.fill();
+        }
+      } else {
+        for (i = 0; i < 2; i++) {
+          sx = i ? .40 : -.40;
+          c.save();
+          c.translate(cx + sx * R, cy - R * .98);
+          c.rotate(sx < 0 ? -.18 : .18);
+          c.beginPath();
+          c.ellipse(0, 0, R * .145, R * .46, 0, 0, TAU());
+          c.fill();
+          c.restore();
+        }
+      }
+      c.restore();
+      // 귀 안쪽
+      c.save();
+      c.fillStyle = 'rgba(255,255,255,.32)';
+      if (S.donut === 'bear') {
+        for (i = 0; i < 2; i++) { sx = i ? .58 : -.58; c.beginPath(); c.arc(cx + sx * R, cy - R * .86, R * .13, 0, TAU()); c.fill(); }
+      } else if (S.donut === 'rabbit') {
+        for (i = 0; i < 2; i++) {
+          sx = i ? .40 : -.40;
+          c.save(); c.translate(cx + sx * R, cy - R * .99); c.rotate(sx < 0 ? -.18 : .18);
+          c.beginPath(); c.ellipse(0, 0, R * .065, R * .30, 0, 0, TAU()); c.fill(); c.restore();
+        }
+      }
+      c.restore();
     }
 
     function dragInner(px, py) {
@@ -535,6 +618,8 @@
       S.bubbles.forEach(function (b) { b.ph += dt * b.sp; });
     }
 
+    function holeR() { return R * .335; }
+
     function bodyPath(c, grow) {
       c.beginPath();
       for (var i = 0; i <= N; i++) {
@@ -545,6 +630,18 @@
         if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
       }
       c.closePath();
+      if (S.donut) {
+        // 가운데 구멍: 반대 방향으로 감아 nonzero 채우기에서 비게 한다
+        var hr = holeR() + (grow || 0);
+        for (var j = N; j >= 0; j--) {
+          var k = j % N;
+          var aa = -Math.PI + k / N * TAU();
+          var rr = hr + (S.off[k] + S.rest[k]) * .25;
+          var xx = cx + Math.cos(aa) * rr, yy = cy + Math.sin(aa) * rr;
+          if (j === N) c.moveTo(xx, yy); else c.lineTo(xx, yy);
+        }
+        c.closePath();
+      }
     }
 
     function drawShell(c) {
@@ -597,6 +694,26 @@
         c.fill();
       });
       c.restore();
+
+      // 스프링클
+      if (t.sprinkles) {
+        var cols = ['#ff8fb1', '#7fd4ff', '#ffd166', '#b39dff', '#8ee6b0'];
+        c.save();
+        bodyPath(c);
+        c.clip();
+        for (var si = 0; si < 28; si++) {
+          var sa = si * 2.399 + S.seed, sr = R * (.44 + ((si * 37) % 53) / 53 * .44);
+          var sx2 = cx + Math.cos(sa) * sr, sy2 = cy + Math.sin(sa) * sr;
+          c.save();
+          c.translate(sx2, sy2);
+          c.rotate(sa * 1.7 + si);
+          c.fillStyle = cols[si % cols.length];
+          roundRect(c, -R * .042, -R * .014, R * .084, R * .028, R * .01);
+          c.fill();
+          c.restore();
+        }
+        c.restore();
+      }
 
       // 하이라이트 (은은한 면광 + 작은 점광)
       c.save();
@@ -848,8 +965,22 @@
       ctx.translate(-cx, -cy);
 
       // 속 → 껍질 → 깨진 자리로 속이 드러나게
+      drawEars(ctx);
       drawInner();
       drawShell(ctx);
+
+      if (S.donut) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, holeR(), 0, TAU());
+        ctx.strokeStyle = 'rgba(96,52,26,.30)';
+        ctx.lineWidth = 9;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, holeR() + 4.2, 0, TAU());
+        ctx.strokeStyle = 'rgba(255,255,255,.42)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
 
       S.holes.forEach(function (h) {
         ctx.save();
