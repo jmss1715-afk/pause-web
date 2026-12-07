@@ -2144,11 +2144,11 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
           y = Math.sin(ang) * need;
         }
       }
-      var pts = [], seg = 18 + Math.floor(Math.random() * 7);
+      var pts = [], seg = 26 + Math.floor(Math.random() * 8);
       for (var i = 0; i < seg; i++) {
-        var a = i / seg * TAU() + rnd(-.05, .05);
-        var rr = r * (0.62 + Math.random() * 0.62);
-        if (i % 3 === 0) rr *= rnd(.62, .82);
+        var a = i / seg * TAU() + rnd(-.03, .03);
+        var rr = r * rnd(.86, 1.08);
+        if (i % 6 === 3) rr *= rnd(.78, .9);
         pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
       }
       S.holes.push({ x: x, y: y, r: r, pts: pts, t: performance.now() });
@@ -2297,7 +2297,7 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
       play(Math.random() < .5 ? 'waxBreak' : 'waxBreak2', .72);
       haptic([12, 40, 22]);
       var ox = Math.cos(a) * d * .7, oy = Math.sin(a) * d * .7;
-      addHole(ox, oy, R * rnd(.26, .38), 12);
+      addHole(ox, oy, R * rnd(.30, .42), 12);
       addHole(ox * .2 + rnd(-.2, .2) * R, oy * .2 + rnd(-.2, .2) * R, R * rnd(.18, .3), 8);
       for (var i = 0; i < 3; i++) {
         addHole(rnd(-.35, .35) * R, rnd(-.35, .35) * R, R * rnd(.09, .17), 4);
@@ -2746,18 +2746,18 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
         holePath(ctx, h);
         ctx.clip();
         holePath(ctx, h);
-        ctx.strokeStyle = 'rgba(52,26,0,.18)';
-        ctx.lineWidth = 9;
+        ctx.strokeStyle = 'rgba(70,38,10,.16)';
+        ctx.lineWidth = 7;
         ctx.stroke();
         ctx.restore();
 
         holePath(ctx, h);
-        ctx.strokeStyle = 'rgba(0,0,0,.45)';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(38,20,4,.34)';
+        ctx.lineWidth = 2.4;
         ctx.stroke();
         holePath(ctx, h);
-        ctx.strokeStyle = 'rgba(255,255,255,.55)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(255,255,255,.34)';
+        ctx.lineWidth = 1;
         ctx.stroke();
       });
 
