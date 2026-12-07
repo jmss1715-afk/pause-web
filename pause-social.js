@@ -242,10 +242,11 @@
       chatCh.send({ type: 'broadcast', event: 'msg', payload: payload }).then(function (res) {
         if (res && res !== 'ok' && res.error) toast('전송이 잠시 막혔어요. 다시 시도해 주세요.');
       });
-    } else {
-      renderMsg(payload);
-      if (!HAS_BACKEND) toast('지금은 실시간 연결 전이라 내 화면에만 보여요');
+    } else if (!HAS_BACKEND) {
+      toast('지금은 실시간 연결 전이라 내 화면에만 보여요');
     }
+    // 내 메시지는 항상 내 화면에 먼저 표시 (서버 에코가 없거나 늦어도 보이게)
+    renderMsg(payload);
     textInput.value = '';
     textInput.focus();
   });
