@@ -510,6 +510,7 @@
     if (emptyEl) emptyEl.style.display = 'none';
     appendMsg(p);
     scrollBottom();
+    if (p.id !== myId) { showBubble(p); pingChat(); }
   }
 
   function paintLog() {
@@ -712,37 +713,128 @@
     if (e && e.key === 'Enter') { e.preventDefault(); confirmNick(cpGateNick.value); }
   });
 
-  /* ── 패널 열고 닫기 ── */
-  function setPanel(open) {
-    panel.classList.toggle('open', open);
-    chatBtn.classList.toggle('on', open);
+  /* ── 플로팅 말풍선 : 화면을 가리지 않는 채팅 알림 ── */
+  var bubbleBox = null, bubbleSlots = [null, null, null, null, null, null], bubbleOrder = 0;
+
+  function ensureBubbleBox() {
+    if (bubbleBox && bubbleBox.parentNode) return bubbleBox;
+    bubbleBox = document.createElement('div');
+    bubbleBox.className = 'chat-bubbles';
+    bubbleBox.setAttribute('aria-hidden', 'true');
+    (document.getElementById('app') || document.body).appendChild(bubbleBox);
+    return bubbleBox;
+  }
+
+  function clearBubbles() {
+    if (bubbleBox) bubbleBox.innerHTML = '';
+    bubbleSlots = [null, null, null, null, null, null];
+  }
+
+  function shortBubble(t) {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    return t.length > 70 ? t.slice(0, 70) + '…' : t;
+  }
+
+  function showBubble(p) {
+    if (!chatOn || !p || !p.text || !p.id || p.id === myId) return;
+    if (!panel || panel.classList.contains('open')) return;
+    var host = ensureBubbleBox();
+    var now = Date.now(), idx = -1, i, s;
+    for (i = 0; i < 6; i++) {
+      s = (bubbleOrder + i) % 6;
+      if (!bubbleSlots[s] || bubbleSlots[s].until < now) { idx = s; break; }
+    }
+    if (idx < 0) idx = bubbleOrder;
+    bubbleOrder = (idx + 1) % 6;
+    var prev = bubbleSlots[idx];
+    if (prev && prev.el && prev.el.parentNode) prev.el.parentNode.removeChild(prev.el);
+
+    var el = document.createElement('div');
+    el.className = 'cbub s' + idx;
+    var who = document.createElement('b');
+    who.textContent = String(p.nick || '익명').slice(0, 12);
+    var tx = document.createElement('span');
+    tx.textContent = shortBubble(p.text);
+    el.appendChild(who);
+    el.appendChild(tx);
+    host.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('in'); });
+    var life = 4800;
+    bubbleSlots[idx] = { el: el, until: now + life + 600 };
+    setTimeout(function () { el.classList.add('out'); }, life);
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      if (bubbleSlots[idx] && bubbleSlots[idx].el === el) bubbleSlots[idx] = null;
+    }, life + 560);
+  }
+
+  function pingChat() {
+    if (!chatOn || !chatBtn) return;
+    if (panel && panel.classList.contains('open')) return;
+    chatBtn.classList.add('hasping');
+  }
+
+  function applyChatUI() {
+    if (!chatBtn) return;
+    var open = !!(panel && panel.classList.contains('open'));
+    chatBtn.classList.toggle('muted', !chatOn);
+    chatBtn.classList.toggle('on', open && chatOn);
     chatBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    chatOn = open;
-    save('chat', open ? '1' : '0');
+    chatBtn.innerHTML = chatOn ? '💬 <span class="lbl">채팅</span>' : '💬 <span class="lbl">채팅 꺼짐</span>';
+    chatBtn.title = chatOn ? '실시간 채팅 · 이전 대화 보기' : '채팅이 꺼져 있어요 · 눌러서 켜기';
+    if (!chatOn) chatBtn.classList.remove('hasping');
+  }
+
+  /* ── 패널 열고 닫기 (닫아도 연결·말풍선은 그대로) ── */
+  function setPanel(open) {
+    if (!panel) return;
+    panel.classList.toggle('open', open);
     if (open) {
-      if (nickConfirmed) openRoomChannel();
-      else showGate(false);
+      chatBtn.classList.remove('hasping');
+      if (chatOn) {
+        if (nickConfirmed) openRoomChannel();
+        else showGate(false);
+      }
       requestAnimationFrame(scrollBottom);
+    } else if (nickConfirmed && cpGate && !cpGate.hidden) {
+      hideGate();
+    }
+    applyChatUI();
+  }
+
+  /* ── 채팅 완전 켜기 / 끄기 ── */
+  function setChatEnabled(on) {
+    on = !!on;
+    if (chatOn === on) { applyChatUI(); return; }
+    if (on) {
+      chatOn = true;
+      save('chat', '1');
+      applyChatUI();
+      if (nickConfirmed) openRoomChannel();
+      toast('💬 채팅을 켰어요');
+      return;
+    }
+    var wasSecret = isSecret() && nickConfirmed, code = curRoom.code, last = memberCount === 1;
+    chatOn = false;
+    save('chat', '0');
+    clearBubbles();
+    closeRoomChannel();
+    setPanel(false);
+    applyChatUI();
+    if (wasSecret) {
+      leaveSecret(true);
+      toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
     } else {
-      if (nickConfirmed && cpGate && !cpGate.hidden) hideGate();
-      var wasSecret = isSecret() && nickConfirmed;
-      closeRoomChannel();
-      if (wasSecret) leaveSecret(true);   // 채팅을 닫으면 비밀방에서 나간다
+      toast('🔕 채팅을 껐어요 · 위 💬 버튼으로 다시 켤 수 있어요');
     }
   }
 
-  chatBtn.addEventListener('click', function () { setPanel(!panel.classList.contains('open')); });
-  if (chatX) chatX.addEventListener('click', function () {
-    var wasSecret = isSecret() && nickConfirmed, code = curRoom.code, last = memberCount === 1;
-    setPanel(false);
-    if (wasSecret) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
+  chatBtn.addEventListener('click', function () {
+    if (!chatOn) { setChatEnabled(true); setPanel(true); return; }
+    setPanel(!panel.classList.contains('open'));
   });
-  if (chatOffBtn) chatOffBtn.addEventListener('click', function () {
-    var wasSecret = isSecret() && nickConfirmed, code = curRoom.code, last = memberCount === 1;
-    setPanel(false);
-    if (wasSecret) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
-    else toast('채팅을 껐어요. 위 💬 버튼으로 다시 켤 수 있어요.');
-  });
+  if (chatX) chatX.addEventListener('click', function () { setPanel(false); });
+  if (chatOffBtn) chatOffBtn.addEventListener('click', function () { setChatEnabled(false); });
 
   /* ── 방 선택 ── */
   function showTip() { if (cpTip) cpTip.hidden = false; }
@@ -935,6 +1027,7 @@
 
   renderRooms();
   applyRoomUI();
+  applyChatUI();
   updateEmpty();
   renderMe();
   showTip();
@@ -952,6 +1045,8 @@
     online: function () { return online; },
     nick: function () { return nick; },
     panelOpen: function () { return panel.classList.contains('open'); },
+    chatOn: function () { return chatOn; },
+    bubbles: function () { return bubbleBox ? bubbleBox.children.length : 0; },
     chatConnected: function () { return !!roomCh; },
     room: function () { return roomKey(); },
     rooms: function () {

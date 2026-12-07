@@ -81,7 +81,8 @@
       a.muted = false;
       a.pause();
       a.currentTime = 0;
-      a.volume = clamp((vol == null ? SFX[key][1] : vol), 0, 1);
+      var vmul = (window.__1MIN_V ? window.__1MIN_V.sfx : 1);
+      a.volume = clamp((vol == null ? SFX[key][1] : vol) * vmul, 0, 1);
       a.playbackRate = rate || (0.94 + Math.random() * 0.12);
       var p = a.play();
       if (p && p.catch) p.catch(function () {});
@@ -1804,13 +1805,16 @@
     var h = '';
     if (mode === 'wax') {
       h = '<button type="button" class="abtn primary" id="asmrReset">🔄 새 왁뿌볼</button>' +
-        '<button type="button" class="abtn" id="asmrSound">🔊 소리</button>';
+        '<button type="button" class="abtn" id="asmrSound">🔊 소리</button>' +
+        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button>';
     } else if (mode === 'slime') {
       h = '<button type="button" class="abtn primary" id="asmrReset">🔄 다듬기</button>' +
-        '<button type="button" class="abtn" id="asmrNew">🫳 새 슬라임</button>';
+        '<button type="button" class="abtn" id="asmrNew">🫳 새 슬라임</button>' +
+        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button>';
     } else {
       h = '<button type="button" class="abtn primary" id="asmrReset">🔄 처음 상태</button>' +
-        '<button type="button" class="abtn" id="asmrSound">🔊 소리</button>';
+        '<button type="button" class="abtn" id="asmrSound">🔊 소리</button>' +
+        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button>';
     }
     box.innerHTML = h;
     var r = $('asmrReset');
@@ -1972,6 +1976,14 @@
     cv.addEventListener('pointercancel', onUp);
     cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     cv.addEventListener('pointerdown', unlockAudio, { once: true });
+    document.addEventListener('1min:vol', function () {
+      var vm = (window.__1MIN_V ? window.__1MIN_V.sfx : 1);
+      Object.keys(pools).forEach(function (k) {
+        pools[k].forEach(function (a) {
+          if (!a.paused) { try { a.volume = clamp(SFX[k][1] * vm, 0, 1); } catch (e) {} }
+        });
+      });
+    });
 
     if (window.ResizeObserver) {
       new ResizeObserver(function () { resize(); }).observe(stageBox);
