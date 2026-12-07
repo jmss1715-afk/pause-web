@@ -233,7 +233,7 @@
   overscroll-behavior:contain;scrollbar-width:thin}
 .stay-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;
   background:rgba(255,255,255,.045);border:1px solid transparent;font-size:12px}
-.stay-row .r{flex:0 0 22px;text-align:center;font-size:12px;font-weight:900;color:rgba(255,255,255,.62);
+.stay-row .r{flex:0 0 24px;text-align:center;font-size:13.5px;font-weight:900;color:rgba(255,255,255,.62);
   font-variant-numeric:tabular-nums}
 .stay-row .n{flex:1 1 auto;min-width:0;font-weight:800;color:#e9eefa;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
