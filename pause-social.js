@@ -352,8 +352,9 @@
     list.forEach(function (p) {
       if (!p || !p.nick) return;
       if (p.id && p.id === myId) return;
+      if (!p.id && p.nick === nick) return;   // 내 presence가 id 없이 오는 경우
       if (sameRoomOnly && p.room !== curRoom.id) return;
-      var k = roomKey() + '|' + (p.id || p.nick);
+      var k = roomKey() + '|' + (p.nick || p.id);
       if (joinSeen[k]) return;
       joinSeen[k] = 1;
       addSystem(p.nick + ' 님이 들어왔어요');
