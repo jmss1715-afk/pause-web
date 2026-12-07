@@ -71,7 +71,6 @@
 /* 담배방 ↔ ASMR방: 서로의 무대만 숨긴다 (채팅·배경음·동접자는 그대로) */
 body[data-room="asmr"] #stage,
 body[data-room="asmr"] #modes,
-body[data-room="asmr"] .bottom,
 body[data-room="asmr"] #packStat,
 body[data-room="asmr"] #stat{display:none !important}
 
