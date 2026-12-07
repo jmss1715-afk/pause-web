@@ -2993,9 +2993,9 @@
       var rate = (.58 + sp * .82) * (.97 + (Math.abs(idx) % 6) * .012);
       for (var i = 0; i < crossed; i++) ratchetTick(rate, vol * (i ? .68 : 1));
       if (sp > .55) haptic(2);
-      if (sp > .6 && performance.now() - R.spinSnd > 850) {
+      if (sp > .6 && performance.now() - R.spinSnd > 1400) {
         R.spinSnd = performance.now();
-        play('gunCylSpin', .32 + sp * .2, rnd(.96, 1.05));
+        play('gunCylSpin', .18 + sp * .12, rnd(.96, 1.05));
       }
     }
 
@@ -3261,7 +3261,7 @@
     var h = $('asmrHint');
     if (!h) return;
     h.textContent = mode === 'wax'
-      ? (WAX.state().wrap ? '비닐을 문질러 벗긴 다음, 톡톡 눌러 껍질을 깨봐' : '톡톡 누르면 금이 가고, 꾹 누르면 콰삭! — 속 ' + WAX.fillEmoji() + '을 만져봐')
+      ? (WAX.state().wrap ? '비닐을 문질러 벗긴 다음, 톡톡 눌러 껍질을 깨봐' : '톡톡 누르면 금이 가고, 꾹 누르면 콰삭! — 속(' + WAX.fillEmoji() + ')을 만져봐')
       : mode === 'slime'
         ? '꾹 누른 자국이 남아요 · 드래그하면 쭉 늘어나요'
         : '총을 골라 장전하고, 슬라이드·실린더·볼트를 움직여 봐 — 철컥 차르륵';
