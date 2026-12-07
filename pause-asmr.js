@@ -2218,8 +2218,8 @@
       var b = e.target.closest ? e.target.closest('.aitem') : null;
       if (!b) return;
       var i = Number(b.getAttribute('data-i')) || 0;
-      if (mode === 'wax') WAX.pick(i);
-      else if (mode === 'slime') SLIME.pick(i);
+      if (mode === 'wax') { WAX.pick(i); renderItems(); }
+      else if (mode === 'slime') { SLIME.pick(i); renderItems(); }
       else {
         picks.metal = i; store('asmr.metal', i);
         renderItems(); renderActions();
