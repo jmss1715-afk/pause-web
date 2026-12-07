@@ -262,7 +262,7 @@
     var TYPES = {
       honey: {
         shell: ['#ffe49b', '#f0a92c', '#8a4c02'], rim: '#fff6cf',
-        inner: ['#ffd97a', '#e7a11a', '#8f5602'], innerStyle: 'honey',
+        inner: ['#fff2c4', '#f6c23f', '#b06c05'], innerStyle: 'honey',
         spot: 'rgba(255,246,206,.55)'
       },
       apple: {
@@ -459,7 +459,7 @@
         if (S.stress >= (S.type === 'egg' ? 4 : 5) + (S.broken ? 0 : 1)) breakShell(a, d);
       } else {
         // 속 젤리 만지기
-        S.dents.push({ x: lx, y: ly, r: R * rnd(.12, .2), t: 0, life: rnd(2.2, 4) });
+        S.dents.push({ x: lx, y: ly, r: R * rnd(.18, .28), t: 0, life: rnd(2.4, 4.4) });
         for (var b = S.bubbles.length - 1; b >= 0; b--) {
           var bu = S.bubbles[b];
           var bx = Math.cos(bu.a) * bu.r * R, by = Math.sin(bu.a) * bu.r * R;
@@ -792,17 +792,17 @@
         var k = 1 - d.t / d.life;
         var x = cx + d.x, y = cy + d.y;
         var dg = ctx.createRadialGradient(x, y, 0, x, y, d.r);
-        dg.addColorStop(0, 'rgba(0,0,0,' + (.30 * k) + ')');
-        dg.addColorStop(.55, 'rgba(0,0,0,' + (.10 * k) + ')');
-        dg.addColorStop(1, 'rgba(0,0,0,0)');
+        dg.addColorStop(0, 'rgba(92,46,0,' + (.42 * k) + ')');
+        dg.addColorStop(.55, 'rgba(92,46,0,' + (.16 * k) + ')');
+        dg.addColorStop(1, 'rgba(92,46,0,0)');
         ctx.fillStyle = dg;
         ctx.beginPath();
         ctx.arc(x, y, d.r, 0, TAU());
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,' + (.28 * k) + ')';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(255,250,210,' + (.55 * k) + ')';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(x, y, d.r * .55, Math.PI * .9, Math.PI * 1.75);
+        ctx.arc(x, y, d.r * .72, Math.PI * .85, Math.PI * 1.72);
         ctx.stroke();
       });
 
@@ -909,7 +909,7 @@
   var SLIME = (function () {
     var N = 200;
     var TYPES = {
-      honey: { hi: '#ffdd85', mid: '#e79a11', lo: '#8a4e02', rim: 'rgba(255,247,200,.85)', alpha: 1, drip: true, sheen: 'rgba(255,250,210,.55)' },
+      honey: { hi: '#ffe9a8', mid: '#f0ac1c', lo: '#9a5a03', rim: 'rgba(255,247,200,.85)', alpha: 1, drip: true, sheen: 'rgba(255,252,220,.72)' },
       berry: { hi: '#ff9db3', mid: '#e33b63', lo: '#8a0f2c', rim: 'rgba(255,220,232,.8)', alpha: 1, seeds: true, sheen: 'rgba(255,235,240,.5)' },
       sorbet: { hi: '#dff6ff', mid: '#8fd4ef', lo: '#3d8fb5', rim: 'rgba(240,252,255,.9)', alpha: .95, grain: true, sheen: 'rgba(255,255,255,.6)' },
       clear: { hi: 'rgba(230,250,255,.9)', mid: 'rgba(160,220,240,.65)', lo: 'rgba(90,150,190,.55)', rim: 'rgba(255,255,255,.95)', alpha: .8, bubbles: true, sheen: 'rgba(255,255,255,.75)' }
@@ -1101,12 +1101,27 @@
       ctx.clip();
 
       // 속 광택·굴절
-      var sh = ctx.createRadialGradient(cx - R * .34, cy - R * .4, 0, cx - R * .34, cy - R * .4, R * .95);
+      var sh = ctx.createRadialGradient(cx - R * .34, cy - R * .4, 0, cx - R * .34, cy - R * .4, R * 1.02);
       sh.addColorStop(0, t.sheen);
-      sh.addColorStop(.45, 'rgba(255,255,255,.10)');
+      sh.addColorStop(.42, 'rgba(255,255,255,.12)');
       sh.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = sh;
       ctx.fillRect(cx - R * 1.3, cy - R * 1.3, R * 2.6, R * 2.6);
+      // 중앙 점광
+      var sp2 = ctx.createRadialGradient(cx - R * .30, cy - R * .34, 0, cx - R * .30, cy - R * .34, R * .22);
+      sp2.addColorStop(0, 'rgba(255,255,255,.75)');
+      sp2.addColorStop(.5, 'rgba(255,255,255,.28)');
+      sp2.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sp2;
+      ctx.beginPath();
+      ctx.ellipse(cx - R * .30, cy - R * .34, R * .17, R * .10, -.55, 0, TAU());
+      ctx.fill();
+      // 아래쪽 따뜻한 반사광
+      var wg = ctx.createRadialGradient(cx + R * .12, cy + R * .5, 0, cx + R * .12, cy + R * .5, R * .6);
+      wg.addColorStop(0, 'rgba(255,240,180,.22)');
+      wg.addColorStop(1, 'rgba(255,240,180,0)');
+      ctx.fillStyle = wg;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
 
       // 재질별 디테일
       if (t.seeds) {
@@ -1174,13 +1189,13 @@
         dg.addColorStop(1, t.lo);
         ctx.fillStyle = dg;
         ctx.beginPath();
-        ctx.moveTo(cx - R * .085, cy + R * .74);
-        ctx.bezierCurveTo(cx - R * .13, cy + R * 1.02 + wob, cx + R * .11, cy + R * 1.0 + wob, cx + R * .075, cy + R * .74);
+        ctx.moveTo(cx - R * .115, cy + R * .86);
+        ctx.bezierCurveTo(cx - R * .15, cy + R * 1.12 + wob, cx + R * .15, cy + R * 1.12 + wob, cx + R * .115, cy + R * .86);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.3)';
+        ctx.fillStyle = 'rgba(255,252,225,.42)';
         ctx.beginPath();
-        ctx.ellipse(cx - R * .03, cy + R * .88, R * .022, R * .05, 0, 0, TAU());
+        ctx.ellipse(cx - R * .045, cy + R * .95, R * .028, R * .055, -.2, 0, TAU());
         ctx.fill();
       }
       ctx.restore();

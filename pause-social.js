@@ -1046,6 +1046,10 @@
     nick: function () { return nick; },
     panelOpen: function () { return panel.classList.contains('open'); },
     chatOn: function () { return chatOn; },
+    debugBubble: function (nick, text) {
+      showBubble({ id: 'dbg-' + Math.random(), nick: nick || '테스트', text: text || '안녕!', ts: Date.now() });
+      return bubbleBox ? bubbleBox.children.length : 0;
+    },
     bubbles: function () { return bubbleBox ? bubbleBox.children.length : 0; },
     chatConnected: function () { return !!roomCh; },
     room: function () { return roomKey(); },
