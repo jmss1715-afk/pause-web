@@ -85,3 +85,17 @@ body[data-room="asmr"] #flavors{display:none}
   .sel{font-size:10px;padding:6px 6px}
   .segb{font-size:10px;padding:5px 5px}
 }
+
+/* 하단 바 미세 조정 (좁은 폭에서 줄바꿈 방지) */
+.bar .act.more{flex:0 0 auto;flex-direction:row;padding:9px 9px;font-size:10.5px}
+.bar .act.more span{white-space:nowrap}
+.bar .asmr-actions .abtn{flex:1 1 0;min-width:0;padding:9px 4px;font-size:10.5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sceneBtn{flex:1.3 1 0}
+#kindBtn{flex:.9 1 0}
+@media (max-width:400px){
+  .sel{font-size:10.5px;padding:6px 6px}
+  .segb{font-size:10px;padding:5px 5px}
+  .hstats .stat{font-size:10px;padding:4px 6px}
+  .hstats .sb-btn{padding:4px 6px}
+}
