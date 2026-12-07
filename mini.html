@@ -2014,17 +2014,17 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
       },
       donut_bear: {
         shell: ['#fff2fa', '#f9c9e4', '#c07fa6'], rim: '#fff7fc',
-        inner: ['#fff4f6', '#ffd2de', '#e0859c'], innerStyle: 'cream',
+        inner: ['#fffdfe', '#ffdbe6', '#e08fa6'], innerStyle: 'cream',
         donut: 'bear', glaze: '#f7b6d6', glazeHi: '#ffe3f1', sprinkles: true
       },
       donut_cat: {
         shell: ['#eef8ff', '#bfe0f5', '#6c9bbb'], rim: '#f7fcff',
-        inner: ['#fffdf4', '#f3e9d3', '#bfa87f'], innerStyle: 'cream2',
+        inner: ['#fffefb', '#f6ecd8', '#c9b58e'], innerStyle: 'cream2',
         donut: 'cat', glaze: '#a9d6f2', glazeHi: '#ddf2ff', sprinkles: true
       },
       donut_rabbit: {
         shell: ['#fffaf0', '#f6e4bd', '#bfa06a'], rim: '#fffdf6',
-        inner: ['#fff4c9', '#ffdc84', '#c08a1c'], innerStyle: 'custard',
+        inner: ['#fffbe6', '#ffe49a', '#cf9a24'], innerStyle: 'custard',
         donut: 'rabbit', glaze: '#f6dfb2', glazeHi: '#fff6dc', sprinkles: true
       }
     };
@@ -2136,6 +2136,14 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
     }
 
     function addHole(x, y, r, strength) {
+      if (S.donut) {
+        var dd = Math.hypot(x, y), need = holeR() + r * .75;
+        if (dd < need) {
+          var ang = dd < 1 ? Math.random() * TAU() : Math.atan2(y, x);
+          x = Math.cos(ang) * need;
+          y = Math.sin(ang) * need;
+        }
+      }
       var pts = [], seg = 18 + Math.floor(Math.random() * 7);
       for (var i = 0; i < seg; i++) {
         var a = i / seg * TAU() + rnd(-.05, .05);
@@ -2578,6 +2586,31 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
           ctx.fillRect(-R * .04, -R * .033, R * .05, R * .018);
           ctx.restore();
         }
+      } else if (t.innerStyle === 'cream' || t.innerStyle === 'cream2' || t.innerStyle === 'custard') {
+        // 휘핑 크림 소용돌이
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)';
+        ctx.lineWidth = Math.max(1.2, R * .016);
+        for (var ci = 0; ci < 4; ci++) {
+          ctx.beginPath();
+          var c0 = ci * 1.4 + S.seed;
+          for (var cj = 0; cj <= 14; cj++) {
+            var tt = cj / 14, aa = c0 + tt * 2.4, rr = R * (.06 + tt * .22);
+            var px = cx + Math.cos(aa) * rr, py = cy + Math.sin(aa) * rr;
+            cj ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (t.innerStyle === 'cream') {
+          for (var si2 = 0; si2 < 12; si2++) {
+            var sa2 = si2 * 2.1 + S.seed, sr2 = Math.sqrt((si2 + .3) / 12) * R * .28;
+            ctx.fillStyle = 'rgba(226,74,110,.75)';
+            ctx.beginPath();
+            ctx.ellipse(cx + Math.cos(sa2) * sr2, cy + Math.sin(sa2) * sr2, R * .018, R * .011, sa2, 0, TAU());
+            ctx.fill();
+          }
+        }
       } else if (t.innerStyle === 'berry') {
         for (var m = 0; m < 30; m++) {
           var ba = m * 2.1 + S.seed, br = Math.sqrt((m + .4) / 30) * R * .82;
@@ -2713,8 +2746,8 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
         holePath(ctx, h);
         ctx.clip();
         holePath(ctx, h);
-        ctx.strokeStyle = 'rgba(52,26,0,.30)';
-        ctx.lineWidth = 16;
+        ctx.strokeStyle = 'rgba(52,26,0,.18)';
+        ctx.lineWidth = 9;
         ctx.stroke();
         ctx.restore();
 
