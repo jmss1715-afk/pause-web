@@ -114,6 +114,7 @@
   var cpCode = $('cpCode'), cpMembers = $('cpMembers'), cpCopy = $('cpCopy'), cpLeave = $('cpLeave');
   var cpMe = $('cpMe'), cpGate = $('cpGate'), cpGateNick = $('cpGateNick'), cpGateDice = $('cpGateDice');
   var cpGateGo = $('cpGateGo'), cpGateTitle = $('cpGateTitle'), cpGateSub = $('cpGateSub');
+  var cpGateClose = $('cpGateClose');
   var fbOpenBtn = $('fbOpen'), fbSheet = $('fbSheet'), fbCloseBtn = $('fbClose');
   var fbForm = $('fbForm'), fbCatWrap = $('fbCats'), fbNick = $('fbNick');
   var fbContent = $('fbContent'), fbCount = $('fbCount'), fbSend = $('fbSend');
@@ -658,6 +659,7 @@
       ? '바꾸면 이 방 사람들에게 바로 새 이름으로 보여요'
       : '이 브라우저에만 저장됩니다 · 나중에 언제든 바꿀 수 있어요';
     if (cpGateGo) cpGateGo.textContent = gateEditing ? '저장' : '입장하기';
+    if (cpGateClose) cpGateClose.hidden = !gateEditing;
     cpGate.hidden = false;
     if (formEl) formEl.hidden = true;
     setTimeout(function () { try { cpGateNick.focus(); cpGateNick.select(); } catch (e) {} }, 60);
@@ -701,6 +703,7 @@
     try { cpGateNick.focus(); } catch (e) {}
   });
   if (cpGateGo) cpGateGo.addEventListener('click', function () { confirmNick(cpGateNick ? cpGateNick.value : ''); });
+  if (cpGateClose) cpGateClose.addEventListener('click', function () { hideGate(); });
   if (cpGateNick) cpGateNick.addEventListener('keydown', function (e) {
     if (e && e.key === 'Enter') { e.preventDefault(); confirmNick(cpGateNick.value); }
   });
