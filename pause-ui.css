@@ -99,3 +99,7 @@ body[data-room="asmr"] #flavors{display:none}
   .hstats .stat{font-size:10px;padding:4px 6px}
   .hstats .sb-btn{padding:4px 6px}
 }
+
+.bar .sound-ctl{flex-direction:row;align-items:stretch;position:static}
+.bar .sound-ctl #soundBtn{flex-direction:row}
+#smokeActs{flex:1 1 0}
