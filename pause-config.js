@@ -1,4 +1,4 @@
-/* 한모금 쉼표 · PAUSE — 실시간 연결 설정
+/* 1분 휴식 · 1MIN — 실시간 연결 설정
  * Supabase 프로젝트의 공개(anon/publishable) 키만 넣습니다.
  * service_role / secret 키는 절대 이 파일이나 웹에 넣지 않습니다.
  */
