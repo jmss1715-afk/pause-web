@@ -16,6 +16,8 @@
   function $(id) { return document.getElementById(id); }
   function read(k, d) { try { var v = localStorage.getItem('pause.' + k); return v == null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem('pause.' + k, v); } catch (e) {} }
+  function readRaw(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function saveRaw(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function trimNick(s) {
     s = String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim();
     return s.slice(0, 12);
@@ -95,6 +97,9 @@
   }
   var nick = trimNick(read('nick', '')) || randomNick();
   save('nick', nick);
+  // 닉네임을 직접 확정했는지 (확정 전에는 채팅 입력 대신 닉네임 게이트)
+  var nickConfirmed = readRaw('pause_nick_confirmed', '') === '1';
+  var gateEditing = false;
 
   /* ── 요소 ── */
   var liveEl = $('sbLive'), onlineEl = $('onlineCount');
@@ -107,6 +112,8 @@
   var cpJoinForm = $('cpJoinForm'), cpJoinInput = $('cpJoinCode'), cpJoinCancel = $('cpJoinCancel');
   var cpSecretBar = $('cpSecretBar'), cpNote = $('cpNote');
   var cpCode = $('cpCode'), cpMembers = $('cpMembers'), cpCopy = $('cpCopy'), cpLeave = $('cpLeave');
+  var cpMe = $('cpMe'), cpGate = $('cpGate'), cpGateNick = $('cpGateNick'), cpGateDice = $('cpGateDice');
+  var cpGateGo = $('cpGateGo'), cpGateTitle = $('cpGateTitle'), cpGateSub = $('cpGateSub');
   var fbOpenBtn = $('fbOpen'), fbSheet = $('fbSheet'), fbCloseBtn = $('fbClose');
   var fbForm = $('fbForm'), fbCatWrap = $('fbCats'), fbNick = $('fbNick');
   var fbContent = $('fbContent'), fbCount = $('fbCount'), fbSend = $('fbSend');
@@ -311,7 +318,7 @@
     logVisit();
     startHeartbeat();
     joinPresence();
-    if (chatOn) openRoomChannel();
+    if (chatOn && nickConfirmed) openRoomChannel();
   }
 
   /* ── 글로벌 로비 Presence : 사이트 전체 동접 + 방별 인원 ── */
@@ -593,7 +600,7 @@
     trackPresence();
     paintLog();
     addSystem(enterText(prev));
-    if (chatOn) openRoomChannel();
+    if (chatOn && nickConfirmed) openRoomChannel();
     if (opts.openPanel) setPanel(true);
   }
 
@@ -615,10 +622,73 @@
   function leaveSecret(quiet) {
     if (!isSecret()) return;
     var code = curRoom.code;
-    var last = memberCount <= 1;
+    var last = memberCount === 1;
     switchRoom({ kind: 'fixed', id: lastFixed });
     if (!quiet) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
   }
+
+  /* ── 닉네임 게이트 ── */
+  function renderMe() {
+    if (!cpMe) return;
+    cpMe.textContent = '🙂 ' + nick;
+    cpMe.title = '내 닉네임 바꾸기 (' + nick + ')';
+  }
+
+  function showGate(edit) {
+    if (!cpGate) return;
+    gateEditing = edit === true;
+    if (cpGateNick) cpGateNick.value = nick;
+    if (cpGateTitle) cpGateTitle.textContent = gateEditing ? '✏️ 닉네임 바꾸기' : '👋 어떻게 불러드릴까요?';
+    if (cpGateSub) cpGateSub.textContent = gateEditing
+      ? '바꾸면 이 방 사람들에게 바로 새 이름으로 보여요'
+      : '이 브라우저에만 저장됩니다 · 나중에 언제든 바꿀 수 있어요';
+    if (cpGateGo) cpGateGo.textContent = gateEditing ? '저장' : '입장하기';
+    cpGate.hidden = false;
+    if (formEl) formEl.hidden = true;
+    setTimeout(function () { try { cpGateNick.focus(); cpGateNick.select(); } catch (e) {} }, 60);
+  }
+
+  function hideGate() {
+    if (cpGate) cpGate.hidden = true;
+    if (formEl) formEl.hidden = false;
+  }
+
+  function confirmNick(raw) {
+    var v = trimNick(raw) || randomNick();
+    var first = !nickConfirmed;
+    nick = v;
+    save('nick', v);
+    saveRaw('pause_nick_confirmed', '1');
+    nickConfirmed = true;
+    if (nickInput) nickInput.value = v;
+    renderMe();
+    hideGate();
+    trackPresence();
+    if (roomCh) { try { roomCh.track({ nick: nick, at: Date.now() }); } catch (e) {} }
+    beat();
+    if (first) {
+      if (chatOn) {
+        openRoomChannel();
+        addSystem(enterText(null));
+        addSystem('닉네임은 위 ' + '🙂 ' + nick + ' 배지를 눌러 언제든 바꿀 수 있어요');
+      }
+      toast('환영해요, ' + nick + ' 님 👋');
+    } else {
+      addSystem('닉네임이 "' + nick + '"(으)로 바뀌었어요');
+      toast('닉네임을 "' + nick + '"로 바꿨어요');
+    }
+  }
+
+  if (cpMe) cpMe.addEventListener('click', function () { showGate(true); });
+  if (cpGateDice) cpGateDice.addEventListener('click', function () {
+    var v = randomNick();
+    if (cpGateNick) cpGateNick.value = v;
+    try { cpGateNick.focus(); } catch (e) {}
+  });
+  if (cpGateGo) cpGateGo.addEventListener('click', function () { confirmNick(cpGateNick ? cpGateNick.value : ''); });
+  if (cpGateNick) cpGateNick.addEventListener('keydown', function (e) {
+    if (e && e.key === 'Enter') { e.preventDefault(); confirmNick(cpGateNick.value); }
+  });
 
   /* ── 패널 열고 닫기 ── */
   function setPanel(open) {
@@ -628,10 +698,11 @@
     chatOn = open;
     save('chat', open ? '1' : '0');
     if (open) {
-      openRoomChannel();
+      if (nickConfirmed) openRoomChannel();
+      else showGate(false);
       requestAnimationFrame(scrollBottom);
     } else {
-      var wasSecret = isSecret();
+      var wasSecret = isSecret() && nickConfirmed;
       closeRoomChannel();
       if (wasSecret) leaveSecret(true);   // 채팅을 닫으면 비밀방에서 나간다
     }
@@ -639,12 +710,12 @@
 
   chatBtn.addEventListener('click', function () { setPanel(!panel.classList.contains('open')); });
   if (chatX) chatX.addEventListener('click', function () {
-    var wasSecret = isSecret(), code = curRoom.code, last = memberCount <= 1;
+    var wasSecret = isSecret() && nickConfirmed, code = curRoom.code, last = memberCount === 1;
     setPanel(false);
     if (wasSecret) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
   });
   if (chatOffBtn) chatOffBtn.addEventListener('click', function () {
-    var wasSecret = isSecret(), code = curRoom.code, last = memberCount <= 1;
+    var wasSecret = isSecret() && nickConfirmed, code = curRoom.code, last = memberCount === 1;
     setPanel(false);
     if (wasSecret) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
     else toast('채팅을 껐어요. 위 💬 버튼으로 다시 켤 수 있어요.');
@@ -689,6 +760,9 @@
     nickInput.addEventListener('change', function () {
       var v = trimNick(nickInput.value) || randomNick();
       nick = v; nickInput.value = v; save('nick', v);
+      saveRaw('pause_nick_confirmed', '1');
+      nickConfirmed = true;
+      renderMe();
       trackPresence();
       if (roomCh) { try { roomCh.track({ nick: nick, at: Date.now() }); } catch (e) {} }
       addSystem('닉네임이 "' + v + '"(으)로 바뀌었어요');
@@ -835,10 +909,11 @@
   renderRooms();
   applyRoomUI();
   updateEmpty();
+  renderMe();
 
   initBackend();
   setCount(0);
-  addSystem(enterText(null));
+  if (nickConfirmed) addSystem(enterText(null));
   if (startCode) {
     requestAnimationFrame(function () { setPanel(true); });
   }
@@ -856,6 +931,11 @@
     },
     counts: function () { return roomCounts; },
     members: function () { return memberCount; },
+    nickConfirmed: function () { return nickConfirmed; },
+    gateOpen: function () { return !!(cpGate && !cpGate.hidden); },
+    showGate: showGate,
+    confirmNick: confirmNick,
+    me: function () { return cpMe ? cpMe.textContent : ''; },
     secretCode: function () { return isSecret() ? curRoom.code : ''; },
     setPanel: setPanel,
     switchRoom: function (id) { switchRoom({ kind: 'fixed', id: id }); },

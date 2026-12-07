@@ -1082,7 +1082,7 @@ canvas#smoke{z-index:2}
 .cart-brand em{font-style:normal}
 .cart-now{margin-top:9px;text-align:center;font-size:11px;font-weight:800;color:#dbe3f4;opacity:.9}
 </style>
-<link rel="stylesheet" href="pause-social.css?v=20261207h">
+<link rel="stylesheet" href="pause-social.css?v=20261207i">
 </head>
 <body>
 <div class="app" id="app" data-scene="snow">
@@ -1377,6 +1377,7 @@ canvas#smoke{z-index:2}
 <section class="chat-panel" id="chatPanel" aria-label="실시간 쉼터 채팅 · 팀별 방과 비밀방">
   <div class="cp-head">
     <b>💬 쉼터 채팅</b>
+    <button type="button" class="cp-me" id="cpMe" title="내 닉네임 바꾸기">🙂 닉네임</button>
     <span class="cp-online" id="cpOnline">🟢 0명</span>
     <button class="cp-x" id="chatHide" type="button" title="채팅 접기" aria-label="채팅 접기">✕</button>
   </div>
@@ -1398,6 +1399,18 @@ canvas#smoke{z-index:2}
   <div class="cp-note" id="cpNote" hidden>🔒 초대 코드/링크로만 입장 · 모두 나가면 방이 닫힙니다</div>
   <div class="cp-log" id="chatLog" role="log" aria-live="polite">
     <div class="cp-empty" id="chatEmpty">같은 화면을 보러 온 사람들과 가볍게 한마디.<br>닉네임은 자동으로 정해지고 바꿀 수 있어요.</div>
+  </div>
+  <div class="cp-gate" id="cpGate" hidden>
+    <div class="cp-gate-top">
+      <b id="cpGateTitle">👋 어떻게 불러드릴까요?</b>
+      <span class="cp-gate-tag">NICKNAME</span>
+    </div>
+    <p class="cp-gate-sub" id="cpGateSub">이 브라우저에만 저장됩니다 · 나중에 언제든 바꿀 수 있어요</p>
+    <div class="cp-gate-row">
+      <input id="cpGateNick" maxlength="12" aria-label="닉네임" placeholder="닉네임 (1~12자)" autocomplete="off" autocapitalize="off">
+      <button type="button" id="cpGateDice">🎲 랜덤 변경</button>
+    </div>
+    <button type="button" class="cp-gate-go" id="cpGateGo">입장하기</button>
   </div>
   <form class="cp-form" id="chatForm" autocomplete="off">
     <input id="chatNick" maxlength="12" aria-label="닉네임" placeholder="닉네임">
@@ -1435,6 +1448,6 @@ canvas#smoke{z-index:2}
 </script>
 <script src="pause-config.js?v=20261207f"></script>
 <script src="vendor/supabase.js"></script>
-<script src="pause-social.js?v=20261207h"></script>
+<script src="pause-social.js?v=20261207i"></script>
 </body>
 </html>
