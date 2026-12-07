@@ -424,7 +424,7 @@
       if (d > bound * 1.06) return;
       lastHit = performance.now();
       var t = type();
-      var depthR = (S.broken ? .045 : .075) * R * (deep ? 1.45 : 1) * (1 - .45 * clamp(d / bound, 0, 1));
+      var depthR = (S.broken ? .055 : .105) * R * (deep ? 1.45 : 1) * (1 - .45 * clamp(d / bound, 0, 1));
 
       for (var i = 0; i < N; i++) {
         var th = -Math.PI + (i + .5) / N * TAU();
@@ -542,11 +542,20 @@
     function drawShell(c) {
       var t = type();
       bodyPath(c);
-      var g = c.createRadialGradient(cx - R * .34, cy - R * .40, R * .06, cx, cy, R * 1.25);
+      var g = c.createRadialGradient(cx - R * .40, cy - R * .46, R * .04, cx + R * .10, cy + R * .14, R * 1.32);
       g.addColorStop(0, t.shell[0]);
-      g.addColorStop(.45, t.shell[1]);
-      g.addColorStop(1, t.shell[2]);
+      g.addColorStop(.38, t.shell[1]);
+      g.addColorStop(.80, t.shell[2]);
+      g.addColorStop(1, 'rgba(0,0,0,.55)');
       c.fillStyle = g;
+      c.fill();
+
+      // 가장자리 두께감 (껍질이 둥글게 말린 느낌)
+      var eg = c.createRadialGradient(cx, cy, R * .58, cx, cy, R * 1.02);
+      eg.addColorStop(0, 'rgba(0,0,0,0)');
+      eg.addColorStop(.72, 'rgba(0,0,0,.10)');
+      eg.addColorStop(1, 'rgba(0,0,0,.40)');
+      c.fillStyle = eg;
       c.fill();
 
       // 무지갯빛
@@ -581,23 +590,34 @@
       });
       c.restore();
 
-      // 하이라이트
+      // 하이라이트 (은은한 면광 + 작은 점광)
       c.save();
       bodyPath(c);
       c.clip();
-      var hg = c.createRadialGradient(cx - R * .42, cy - R * .5, 0, cx - R * .42, cy - R * .5, R * .75);
-      hg.addColorStop(0, 'rgba(255,255,255,.85)');
-      hg.addColorStop(.35, 'rgba(255,255,255,.28)');
+      var hg = c.createRadialGradient(cx - R * .40, cy - R * .46, 0, cx - R * .40, cy - R * .46, R * .62);
+      hg.addColorStop(0, 'rgba(255,255,255,.42)');
+      hg.addColorStop(.45, 'rgba(255,255,255,.14)');
       hg.addColorStop(1, 'rgba(255,255,255,0)');
       c.fillStyle = hg;
       c.beginPath();
-      c.ellipse(cx - R * .36, cy - R * .42, R * .46, R * .34, -.6, 0, TAU());
+      c.ellipse(cx - R * .34, cy - R * .40, R * .40, R * .28, -.6, 0, TAU());
       c.fill();
-      c.fillStyle = 'rgba(255,255,255,.9)';
+      var sg2 = c.createRadialGradient(cx - R * .40, cy - R * .46, 0, cx - R * .40, cy - R * .46, R * .13);
+      sg2.addColorStop(0, 'rgba(255,255,255,.95)');
+      sg2.addColorStop(.5, 'rgba(255,255,255,.55)');
+      sg2.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = sg2;
       c.beginPath();
-      c.ellipse(cx - R * .46, cy - R * .52, R * .10, R * .06, -.7, 0, TAU());
+      c.ellipse(cx - R * .40, cy - R * .46, R * .12, R * .075, -.62, 0, TAU());
       c.fill();
       c.restore();
+
+      // 위쪽 테두리 빛
+      c.beginPath();
+      c.arc(cx, cy, R * .985, Math.PI * 1.02, Math.PI * 1.72);
+      c.strokeStyle = 'rgba(255,255,255,.30)';
+      c.lineWidth = 2.6;
+      c.stroke();
 
       // 테두리
       bodyPath(c);
@@ -1169,7 +1189,7 @@
      ═══════════════════════════════════════════════════════ */
   var METAL = (function () {
     var CYL = { rot: 0, vel: 0, drag: false, lastA: 0, lastT: 0, tickIdx: 0, open: 0, openV: 0 };
-    var SLD = { pos: .5, vel: 0, drag: false, target: .5, flash: 0, side: 0 };
+    var SLD = { pos: .5, vel: 0, drag: false, target: .5, flash: 0, side: 0, snapPending: null };
     var SPN = { rot: 0, vel: 0, drag: false, lastA: 0, lastT: 0, tickIdx: 0, glow: 0 };
     var cx = 0, cy = 0, R = 100, lastSlide = 0;
 
@@ -1645,9 +1665,7 @@
           var target = SLD.pos < .5 ? 0 : 1;
           if (Math.abs(SLD.vel) > .9) target = SLD.vel > 0 ? 1 : 0;
           SLD.target = target;
-          var end = target < .5 ? 0 : 1;
-          SLD.pos = SLD.pos;
-          snapTo(end);
+          SLD.snapPending = target;
         }
       } else if (picks.metal === 2) {
         SPN.drag = false;
@@ -1713,7 +1731,10 @@
             lastSlide = performance.now();
             play('metalSlide2', .16, rnd(.9, 1.1));
           }
-        } else { SLD.pos = SLD.target; SLD.vel = 0; }
+        } else {
+          SLD.pos = SLD.target; SLD.vel = 0;
+          if (SLD.snapPending != null) { snapTo(SLD.snapPending); SLD.snapPending = null; }
+        }
       }
       SLD.flash = Math.max(0, SLD.flash - dt * 1.6);
 
