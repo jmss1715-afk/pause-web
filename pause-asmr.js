@@ -297,7 +297,7 @@
       cracks: [], holes: [], frags: [], dots: [], bubbles: [], dents: [], ripples: [],
       stress: 0, broken: false, press: null, hold: 0, birth: 0, seed: 1, chips: 0
     };
-    var cx = 0, cy = 0, R = 100, lastHit = 0, shellCv = null, shellCtx = null;
+    var cx = 0, cy = 0, R = 100, lastHit = 0;
 
     function type() { return TYPES[S.type] || TYPES.honey; }
 
@@ -330,9 +330,6 @@
       cx = cw / 2;
       cy = ch * 0.52;
       R = Math.min(cw * 0.30, ch * 0.29);
-      if (!shellCv) { shellCv = document.createElement('canvas'); shellCtx = shellCv.getContext('2d'); }
-      shellCv.width = Math.max(2, Math.round(cw * dpr));
-      shellCv.height = Math.max(2, Math.round(ch * dpr));
       if (S.birth === 0) reset(true);
     }
 
@@ -542,13 +539,8 @@
       c.closePath();
     }
 
-    function drawShell() {
-      var c = shellCtx, t = type();
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.clearRect(0, 0, cw, ch);
-      if (S.broken) {
-        // 남은 껍질은 조각조각 남아 보이게
-      }
+    function drawShell(c) {
+      var t = type();
       bodyPath(c);
       var g = c.createRadialGradient(cx - R * .34, cy - R * .40, R * .06, cx, cy, R * 1.25);
       g.addColorStop(0, t.shell[0]);
@@ -560,11 +552,11 @@
       // 무지갯빛
       if (t.iri) {
         var lg = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-        var h = (performance.now() / 3800) % 1;
-        lg.addColorStop(0, 'hsla(' + (h * 360) + ',100%,80%,.30)');
-        lg.addColorStop(.4, 'hsla(' + ((h * 360 + 90) % 360) + ',100%,78%,.22)');
-        lg.addColorStop(.75, 'hsla(' + ((h * 360 + 200) % 360) + ',100%,80%,.26)');
-        lg.addColorStop(1, 'hsla(' + ((h * 360 + 300) % 360) + ',100%,82%,.18)');
+        var hh = (performance.now() / 3800) % 1;
+        lg.addColorStop(0, 'hsla(' + (hh * 360) + ',100%,80%,.30)');
+        lg.addColorStop(.4, 'hsla(' + ((hh * 360 + 90) % 360) + ',100%,78%,.22)');
+        lg.addColorStop(.75, 'hsla(' + ((hh * 360 + 200) % 360) + ',100%,80%,.26)');
+        lg.addColorStop(1, 'hsla(' + ((hh * 360 + 300) % 360) + ',100%,82%,.18)');
         c.fillStyle = lg;
         c.fill();
       }
@@ -623,7 +615,7 @@
       c.clip();
       c.lineCap = 'round';
       S.cracks.forEach(function (k) {
-        function line(pts) {
+        var line = function (pts) {
           c.beginPath();
           for (var i = 0; i < pts.length; i++) {
             var px = cx + pts[i][0], py = cy + pts[i][1];
@@ -638,27 +630,23 @@
           c.translate(.7, .9);
           c.stroke();
           c.restore();
-        }
+        };
         line(k.pts);
         if (k.pts.branch) line(k.pts.branch);
       });
       c.restore();
+    }
 
-      // 구멍 뚫기
-      c.globalCompositeOperation = 'destination-out';
-      S.holes.forEach(function (h) {
-        c.beginPath();
-        for (var i = 0; i < h.pts.length; i++) {
-          var a = Math.atan2(h.pts[i][1], h.pts[i][0]);
-          var len = Math.hypot(h.pts[i][0], h.pts[i][1]) + offAt(a);
-          var x = cx + h.x + Math.cos(a) * len;
-          var y = cy + h.y + Math.sin(a) * len;
-          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
-        }
-        c.closePath();
-        c.fill();
-      });
-      c.globalCompositeOperation = 'source-over';
+    function holePath(c, h) {
+      c.beginPath();
+      for (var i = 0; i < h.pts.length; i++) {
+        var a = Math.atan2(h.pts[i][1], h.pts[i][0]);
+        var len = Math.hypot(h.pts[i][0], h.pts[i][1]) + offAt(a);
+        var x = cx + h.x + Math.cos(a) * len;
+        var y = cy + h.y + Math.sin(a) * len;
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.closePath();
     }
 
     function drawInner() {
@@ -796,43 +784,34 @@
     function draw() {
       var t = type();
       var breathe = 1 + Math.sin(performance.now() / 1400) * .006;
-      // 그림자
       softShadow(ctx, cx, cy + R * .93, R * .95, R * .3, .42);
 
-      // 살짝 떠 있는 느낌
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(breathe, breathe);
       ctx.translate(-cx, -cy);
 
+      // 속 → 껍질 → 깨진 자리로 속이 드러나게
       drawInner();
-      drawShell();
+      drawShell(ctx);
 
-      // 껍질 + 속을 한 장으로 (구멍 뚫린 셸을 덮는다)
-      ctx.save();
-      ctx.globalAlpha = 1;
-      ctx.drawImage(shellCv, 0, 0, cw * dpr, ch * dpr, 0, 0, cw, ch);
-      ctx.restore();
+      S.holes.forEach(function (h) {
+        ctx.save();
+        holePath(ctx, h);
+        ctx.clip();
+        drawInner();
+        ctx.restore();
 
-      // 깨진 가장자리 하이라이트
-      if (S.holes.length) {
-        S.holes.forEach(function (h) {
-          ctx.beginPath();
-          for (var i = 0; i < h.pts.length; i++) {
-            var a = Math.atan2(h.pts[i][1], h.pts[i][0]);
-            var len = Math.hypot(h.pts[i][0], h.pts[i][1]) + offAt(a);
-            var x = cx + h.x + Math.cos(a) * len, y = cy + h.y + Math.sin(a) * len;
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.closePath();
-          ctx.strokeStyle = 'rgba(255,255,255,.5)';
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(0,0,0,.28)';
-          ctx.lineWidth = .7;
-          ctx.stroke();
-        });
-      }
+        // 깨진 단면: 안쪽 그림자 + 밝은 모서리
+        holePath(ctx, h);
+        ctx.strokeStyle = 'rgba(0,0,0,.42)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        holePath(ctx, h);
+        ctx.strokeStyle = 'rgba(255,255,255,.55)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
 
       // 파편
       S.frags.forEach(function (o) {

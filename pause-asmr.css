@@ -71,8 +71,11 @@
 /* 담배방 ↔ ASMR방: 서로의 무대만 숨긴다 (채팅·배경음·동접자는 그대로) */
 body[data-room="asmr"] #stage,
 body[data-room="asmr"] #modes,
+body[data-room="asmr"] .bottom,
 body[data-room="asmr"] #packStat,
 body[data-room="asmr"] #stat{display:none !important}
+/* 담배곽 오버레이(.pack)의 display:none 이 상태 배지까지 숨기던 문제 보정 */
+.stats .stat.pack{display:block}
 body[data-room="smoke"] .asmr{display:none !important}
 body[data-room="asmr"] .melon-strip{margin-top:2px}
 
@@ -96,9 +99,9 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
 .sound-ctl #mixBtn:active{transform:scale(.9)}
 
 /* ── 사운드 믹서 시트 ─────────────────────────────────── */
-.mix-sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;
+.mix-sheet{position:fixed;inset:0;z-index:80;display:flex;visibility:hidden;align-items:flex-end;justify-content:center;
   background:rgba(4,8,16,.5);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .22s ease}
-.mix-sheet.open{opacity:1;pointer-events:auto}
+.mix-sheet.open{opacity:1;pointer-events:auto;visibility:visible}
 .mix-card{width:100%;max-width:560px;background:linear-gradient(180deg,rgba(20,26,42,.99),rgba(9,13,22,.99));
   border-top:1px solid rgba(255,255,255,.16);border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));
   box-shadow:0 -16px 44px rgba(0,0,0,.6);transform:translateY(16px);transition:transform .26s cubic-bezier(.3,1,.4,1)}
