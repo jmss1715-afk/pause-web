@@ -1,0 +1,88 @@
+/* ── 한모금 쉼표 · PAUSE : 실시간 쉼터 (동접자 · 채팅 · 건의함 · 메로나) ── */
+
+/* 상단 소셜 바 */
+.socialbar{display:flex;align-items:center;gap:7px;justify-content:space-between;padding:0 2px;min-width:0}
+.sb-live{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#d7e6f5;
+  background:rgba(0,0,0,.34);border:1px solid var(--line);padding:5px 10px;border-radius:99px;
+  backdrop-filter:blur(6px);white-space:nowrap;flex:0 0 auto}
+.sb-live i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px rgba(74,222,128,.9);
+  animation:sbPulse 2.4s ease-in-out infinite;flex:0 0 auto}
+.sb-live.off i{background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.85);animation:none}
+.sb-live.wait i{background:#94a3b8;box-shadow:none;animation:sbPulse 1.2s ease-in-out infinite}
+@keyframes sbPulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sb-acts{display:flex;gap:5px;justify-content:flex-end;min-width:0;flex:1}
+.sb-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);
+  background:rgba(0,0,0,.34);color:#e7ecf7;font:inherit;font-size:11px;font-weight:800;
+  padding:5px 9px;border-radius:99px;cursor:pointer;white-space:nowrap;text-decoration:none;
+  backdrop-filter:blur(6px);transition:.16s;touch-action:manipulation}
+.sb-btn:active{transform:scale(.96)}
+.sb-btn.on{background:rgba(125,211,252,.28);border-color:rgba(125,211,252,.62);color:#fff}
+.sb-melon{color:#ffe9a8;border-color:rgba(255,214,140,.46);background:rgba(255,214,140,.14)}
+.sb-melon.on{background:rgba(255,214,140,.28)}
+@media (max-width:359px){.sb-btn .lbl{display:none}.sb-btn{padding:5px 8px;font-size:12px}}
+
+/* 실시간 채팅 패널 (아래에서 올라오는 시트) */
+.chat-panel{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0 auto;max-width:560px;
+  display:flex;flex-direction:column;max-height:min(56vh,430px);
+  background:linear-gradient(180deg,rgba(18,24,38,.975),rgba(8,12,21,.99));
+  border-top:1px solid rgba(255,255,255,.17);border-radius:20px 20px 0 0;
+  box-shadow:0 -18px 48px rgba(0,0,0,.62);
+  transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none;
+  transition:transform .34s cubic-bezier(.3,1,.4,1),opacity .22s ease;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.chat-panel.open{transform:translateY(0);opacity:1;pointer-events:auto}
+.cp-head{display:flex;align-items:center;gap:8px;padding:11px 13px 8px}
+.cp-head b{font-size:13px;font-weight:800;letter-spacing:-.2px}
+.cp-online{font-size:10.5px;font-weight:800;color:#bdf5cf;background:rgba(74,222,128,.14);
+  border:1px solid rgba(74,222,128,.32);padding:2px 8px;border-radius:99px;white-space:nowrap}
+.cp-x{margin-left:auto;width:28px;height:28px;border-radius:99px;border:1px solid var(--line);
+  background:rgba(255,255,255,.08);color:#dfe6f2;font-size:14px;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center}
+.cp-x:active{transform:scale(.94)}
+.cp-log{flex:1;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:4px 13px 10px;
+  display:flex;flex-direction:column;gap:7px;scrollbar-width:thin}
+.cp-empty{margin:auto;text-align:center;font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.45)}
+.cp-msg{display:block;font-size:12.5px;line-height:1.42;color:#eef2fa;word-break:break-word}
+.cp-msg .who{font-weight:800;color:#9fd8ff;margin-right:5px}
+.cp-msg.me .who{color:#ffd9a0}
+.cp-msg.me{background:rgba(255,214,140,.08);border-radius:9px;padding:3px 6px;margin:-3px -6px}
+.cp-msg .txt{white-space:pre-wrap}
+.cp-msg .tm{font-size:9px;color:rgba(255,255,255,.32);margin-left:5px;white-space:nowrap}
+.cp-msg.sys{font-size:10.5px;color:rgba(255,255,255,.42);text-align:center;font-weight:700}
+.cp-form{display:flex;gap:5px;padding:8px 11px 6px;border-top:1px solid rgba(255,255,255,.09)}
+.cp-form input{font:inherit;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+  border-radius:11px;padding:9px 10px;outline:none;min-width:0}
+.cp-form input::placeholder{color:rgba(255,255,255,.34)}
+.cp-form input:focus{border-color:rgba(125,211,252,.6);background:rgba(125,211,252,.08)}
+#chatNick{flex:0 0 74px;font-size:11.5px;text-align:center}
+#chatInput{flex:1;font-size:12.5px}
+.cp-send{flex:0 0 auto;border:1px solid rgba(125,211,252,.55);background:rgba(125,211,252,.26);
+  color:#fff;font:inherit;font-size:12px;font-weight:800;padding:9px 12px;border-radius:11px;cursor:pointer}
+.cp-send:active{transform:scale(.96)}
+.cp-foot{display:flex;align-items:center;gap:6px;padding:0 13px 2px;font-size:9.5px;color:rgba(255,255,255,.36);font-weight:600}
+.cp-foot button{margin-left:auto;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
+  color:rgba(255,255,255,.6);font:inherit;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:99px;cursor:pointer}
+.cp-foot button:active{transform:scale(.96)}
+
+/* 건의함 (기존 .sheet 스타일 재사용 + 폼만 보강) */
+.fb-lead{margin:2px 2px 10px;font-size:11.5px;line-height:1.55;color:rgba(255,255,255,.62)}
+.fb-form{display:flex;flex-direction:column;gap:8px}
+.fb-row{display:flex;gap:6px}
+.fb-chips{display:flex;flex-wrap:wrap;gap:5px}
+.fb-chip{flex:1 1 auto;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#dbe3f2;
+  font:inherit;font-size:11px;font-weight:800;padding:7px 8px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.fb-chip.on{background:rgba(125,211,252,.26);border-color:rgba(125,211,252,.62);color:#fff}
+.fb-form input,.fb-form textarea{font:inherit;color:#fff;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:9px 10px;outline:none;width:100%;
+  font-size:12.5px;resize:none}
+.fb-form input::placeholder,.fb-form textarea::placeholder{color:rgba(255,255,255,.34)}
+.fb-form input:focus,.fb-form textarea:focus{border-color:rgba(125,211,252,.6);background:rgba(125,211,252,.08)}
+.fb-meta{display:flex;align-items:center;gap:6px;font-size:9.5px;color:rgba(255,255,255,.36);font-weight:700}
+.fb-meta .fb-count{margin-left:auto}
+.fb-send{border:1px solid rgba(125,211,252,.55);background:rgba(125,211,252,.28);color:#fff;
+  font:inherit;font-size:12.5px;font-weight:800;padding:11px;border-radius:12px;cursor:pointer}
+.fb-send[disabled]{opacity:.55;cursor:default}
+.fb-send:active:not([disabled]){transform:scale(.98)}
+
+/* 입력 필드는 선택/커서 허용 (본체의 전역 user-select:none 덮어쓰기) */
+.cp-form input,.fb-form input,.fb-form textarea{user-select:text;-webkit-user-select:text}
