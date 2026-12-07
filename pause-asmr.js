@@ -3009,8 +3009,8 @@
       return false;
     }
     function ratchetTick(rate, vol) {
-      var v = clamp(vol * (window.__1MIN_V ? window.__1MIN_V.sfx : 1), 0, 1);
-      if (!pulsed('asmr_gun_cyl_tick.mp3', v, rate)) play('gunCylTick', v, rate);
+      var vm = (window.__1MIN_V ? window.__1MIN_V.sfx : 1);
+      if (!pulsed('asmr_gun_cyl_tick.mp3', clamp(vol * vm, 0, 1), rate)) play('gunCylTick', vol, rate);
     }
 
     /* ═══════════════ 격발 ═══════════════ */
