@@ -86,3 +86,11 @@
 
 /* 입력 필드는 선택/커서 허용 (본체의 전역 user-select:none 덮어쓰기) */
 .cp-form input,.fb-form input,.fb-form textarea{user-select:text;-webkit-user-select:text}
+
+/* 메로나 값 보내기 (하단 얇은 링크) */
+.melon-strip{position:relative;z-index:5;display:block;width:-webkit-fit-content;width:fit-content;
+  margin:7px auto 0;max-width:100%;text-align:center;text-decoration:none;
+  font-size:10.5px;font-weight:800;letter-spacing:-.1px;color:#ffe9a8;
+  padding:5px 12px;border-radius:99px;background:rgba(255,214,140,.11);
+  border:1px solid rgba(255,214,140,.30);transition:.16s;touch-action:manipulation}
+.melon-strip:active{transform:scale(.97);background:rgba(255,214,140,.22)}
