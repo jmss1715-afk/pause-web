@@ -35,6 +35,10 @@
     waxBreak2: ['asmr_wax_break2.mp3', .7, 2],
     waxSquish: ['asmr_wax_squish.mp3', .55, 3],
     waxNew:    ['asmr_wax_new.mp3', .5, 2],
+    fillCandy: ['asmr_fill_candy.mp3', .62, 2],
+    fillHoney: ['asmr_fill_honey.mp3', .6, 2],
+    fillSlime: ['asmr_fill_slime.mp3', .6, 2],
+    fillStars: ['asmr_fill_stars.mp3', .55, 2],
     wrapCrackle: ['asmr_wrap_crackle.mp3', .5, 3],
     wrapTear:  ['asmr_wrap_tear.mp3', .58, 2],
     slimePress: ['asmr_slime_press.mp3', .55, 3],
@@ -187,6 +191,8 @@
     slime: clamp(parseInt(load('asmr.slime', '0'), 10) || 0, 0, 3),
     metal: clamp(parseInt(load('asmr.metal', '0'), 10) || 0, 0, 2)
   };
+  var fillPick = load('asmr.fill', 'auto');
+  if (['auto', 'candy', 'honey', 'slime', 'stars'].indexOf(fillPick) < 0) fillPick = 'auto';
   var app = $('app'), stageBox = $('asmrStage'), cv = $('asmrCanvas');
   var ctx = cv ? cv.getContext('2d') : null;
   var cw = 360, ch = 420, dpr = 1, running = false, lastT = 0, frameId = 0;
@@ -215,6 +221,19 @@
       { n: '볼트액션', e: '⚡', id: 'bolt' }
     ]
   };
+
+  /* 왁뿌볼 속 내용물 — 고르거나 랜덤으로 */
+  var FILLERS = [
+    { id: 'auto', e: '🎲', n: '랜덤' },
+    { id: 'candy', e: '🍬', n: '캔디/참', inner: ['#fff4fb', '#ffc7e2', '#ff6fa9'],
+      splash: ['#ff5c9a', '#ffd166', '#6be2a5', '#68c7ff', '#c08cff', '#ffffff'], sfx: 'fillCandy' },
+    { id: 'honey', e: '🍯', n: '꿀', inner: ['#fff4cb', '#f4b52c', '#9c5c03'],
+      splash: ['#ffd24d', '#ffb01f', '#ffe9a3'], sfx: 'fillHoney' },
+    { id: 'slime', e: '🫧', n: '슬라임', inner: ['#e9fff6', '#8fe9c8', '#3f9c85'],
+      splash: ['#8ff0c8', '#54d6a4', '#d9fff1'], sfx: 'fillSlime' },
+    { id: 'stars', e: '⭐', n: '별 구슬', inner: ['#fffbe0', '#f6d463', '#b8890f'],
+      splash: ['#fff2a8', '#ffd84d', '#fffbe8'], sfx: 'fillStars' }
+  ];
 
   /* ── 캔버스 준비 ──────────────────────────────────────── */
   function resize() {
@@ -332,11 +351,22 @@
       type: 'honey', off: new Float32Array(N), vel: new Float32Array(N), rest: new Float32Array(N),
       cracks: [], holes: [], frags: [], dots: [], bubbles: [], dents: [], ripples: [],
       stress: 0, broken: false, press: null, hold: 0, birth: 0, seed: 1, chips: 0, drag: null,
-      donut: null, wrap: 1, peel: 0, wrapFade: 1, wrinkles: [], charms: [], splash: []
+      donut: null, wrap: 1, peel: 0, wrapFade: 1, wrinkles: [], charms: [], splash: [],
+      fill: 'honey'
     };
     var cx = 0, cy = 0, R = 100, lastHit = 0;
 
     function type() { return TYPES[S.type] || TYPES.honey; }
+
+    function fillDef(id) {
+      for (var i = 1; i < FILLERS.length; i++) if (FILLERS[i].id === id) return FILLERS[i];
+      return FILLERS[2];
+    }
+    function resolveFill() {
+      if (fillPick !== 'auto') return fillPick;
+      return FILLERS[1 + Math.floor(Math.random() * 4)].id;
+    }
+    function curFill() { return fillDef(S.fill); }
 
     function shape(a) {
       if (S.type === 'strawberry') {
@@ -376,6 +406,7 @@
     function reset(silent) {
       var n = TYPES[S.type] ? S.type : 'honey';
       S.type = n;
+      S.fill = resolveFill();
       S.seed = Math.random() * 100;
       S.off = new Float32Array(N);
       S.vel = new Float32Array(N);
@@ -423,6 +454,17 @@
       reset(true);
       play('waxNew', .45);
       toast(ITEMS.wax[idx].e + ' ' + ITEMS.wax[idx].n + ' 왁뿌볼', 1400);
+    }
+
+    function setFill(id) {
+      var ok = false;
+      for (var i = 0; i < FILLERS.length; i++) if (FILLERS[i].id === id) ok = true;
+      fillPick = ok ? id : 'auto';
+      store('asmr.fill', fillPick);
+      S.fill = resolveFill();
+      play('metalClick', .3);
+      var fl = curFill();
+      toast('속 내용물 ' + (fillPick === 'auto' ? '🎲 랜덤 · ' : '') + fl.e + ' ' + fl.n, 1400);
     }
 
     function addCrack(a0, len) {
@@ -533,8 +575,11 @@
             break;
           }
         }
-        if (Math.random() < .5) play('waxSquish', .45, rnd(.9, 1.1));
-        else play('waxPress', .3);
+        var fid = curFill().id;
+        if (fid === 'candy') play(Math.random() < .5 ? 'fillCandy' : 'waxCrack', .3, rnd(.95, 1.12));
+        else if (fid === 'stars') play(Math.random() < .5 ? 'fillStars' : 'waxTick', .3, rnd(.95, 1.14));
+        else if (fid === 'slime') play(Math.random() < .5 ? 'slimePress' : 'sticky', .38, rnd(.9, 1.08));
+        else play('waxSquish', .45, rnd(.9, 1.1));
         haptic(4);
       }
     }
@@ -635,18 +680,25 @@
       }
       for (var j = 0; j < 8; j++) addCrack(Math.random() * TAU(), R * rnd(.4, .9));
       for (var f2 = 0; f2 < 9; f2++) spawnFrag(Math.cos(a) * d * .4, Math.sin(a) * d * .4, R * rnd(.10, .22));
-      // 속 내용물이 터져 나오는 방울
-      for (var sp = 0; sp < 20; sp++) {
-        var sa = a + rnd(-1.1, 1.1), spd = rnd(120, 340);
+      // 속 내용물이 터져 나오는 파티클 — 내용물마다 색·모양이 다르다
+      var spl = curFill().splash;
+      for (var sp = 0; sp < 22; sp++) {
+        var sa = a + rnd(-1.15, 1.15), spd = rnd(110, 340);
         S.splash.push({
           x: ox + rnd(-.15, .15) * R, y: oy + rnd(-.15, .15) * R,
           vx: Math.cos(sa) * spd, vy: Math.sin(sa) * spd - rnd(40, 150),
-          r: R * rnd(.018, .048), life: 0, max: rnd(.5, 1.0),
-          col: type().inner[1] || '#f6c23f'
+          r: R * rnd(.018, .05), life: 0, max: rnd(.5, 1.1),
+          col: spl[Math.floor(Math.random() * spl.length)],
+          kind: curFill().id, rot: rnd(0, TAU()), vr: rnd(-9, 9)
         });
       }
       S.ripples.push({ a: a, d: d, t: 0, life: .8, r: .4 * R });
-      toast('콰삭! 껍질이 깨졌어 — 속을 만져봐 🫧', 2000);
+      // 내용물별 터짐 질감음 (껍질 파쇄음 바로 뒤에)
+      var fsx = curFill().sfx;
+      setTimeout(function () { play(fsx, .62); }, 34);
+      if (curFill().id === 'honey') setTimeout(function () { play('waxSquish', .4, .92); }, 90);
+      else if (curFill().id === 'slime') setTimeout(function () { play('sticky', .34, .9); }, 80);
+      toast('콰삭! ' + curFill().e + ' ' + curFill().n + '이 터졌어 — 속을 만져봐', 2000);
     }
 
     function update(dt) {
@@ -853,21 +905,115 @@
       c.closePath();
     }
 
+    function starPath(c, x, y, r, n, rot) {
+      c.beginPath();
+      for (var i = 0; i < n * 2; i++) {
+        var rr = i % 2 ? r * .44 : r;
+        var a = rot + i * Math.PI / n;
+        var px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath();
+    }
+
+    function drawFill(fl) {
+      var now = performance.now();
+      if (fl.id === 'candy') {
+        var cols = fl.splash;
+        for (var i = 0; i < 34; i++) {
+          var a = i * 2.399 + S.seed, rr = Math.sqrt((i + .5) / 34) * R * .78;
+          var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+          var s = R * (.035 + (i % 5) * .008);
+          ctx.save(); ctx.translate(x, y); ctx.rotate(a * 2.1);
+          ctx.fillStyle = cols[i % cols.length];
+          roundRect(ctx, -s, -s * .8, s * 2, s * 1.6, s * .45); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.55)';
+          roundRect(ctx, -s * .6, -s * .55, s * .9, s * .35, s * .2); ctx.fill();
+          ctx.restore();
+        }
+      } else if (fl.id === 'honey') {
+        for (var h = 0; h < 5; h++) {
+          var ha = h * 1.7 + S.seed, hr = R * (.16 + h * .12);
+          var hx = cx + Math.cos(ha) * hr, hy = cy + Math.sin(ha) * hr * .9;
+          var hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, R * .34);
+          hg.addColorStop(0, 'rgba(255,246,190,.6)'); hg.addColorStop(1, 'rgba(255,220,120,0)');
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, R * .34, 0, TAU()); ctx.fill();
+        }
+        ctx.save();
+        ctx.globalAlpha = .6;
+        ctx.fillStyle = fl.inner[0];
+        for (var d = 0; d < 4; d++) {
+          var dx = cx + (d - 1.5) * R * .23, dy = cy + R * .44;
+          var wob = Math.sin(now / 900 + d) * 3;
+          ctx.beginPath();
+          ctx.moveTo(dx - R * .08, cy + R * .26);
+          ctx.quadraticCurveTo(dx - R * .10, dy + wob, dx, dy + R * .10 + wob);
+          ctx.quadraticCurveTo(dx + R * .10, dy + wob, dx + R * .08, cy + R * .26);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        var gg = ctx.createRadialGradient(cx - R * .18, cy + R * .05, 0, cx - R * .1, cy + R * .12, R * .5);
+        gg.addColorStop(0, 'rgba(255,252,214,.6)'); gg.addColorStop(1, 'rgba(255,252,214,0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.ellipse(cx - R * .06, cy + R * .08, R * .34, R * .22, -.3, 0, TAU()); ctx.fill();
+      } else if (fl.id === 'slime') {
+        for (var j = 0; j < 3; j++) {
+          var sa = j * 2.1 + S.seed + Math.sin(now / 1100 + j) * .12;
+          var sr = R * (.30 - j * .05);
+          var sx = cx + Math.cos(sa) * R * .25, sy = cy + Math.sin(sa) * R * .22;
+          var sg = ctx.createRadialGradient(sx - sr * .3, sy - sr * .35, 0, sx, sy, sr);
+          sg.addColorStop(0, 'rgba(255,255,255,.55)');
+          sg.addColorStop(.36, 'rgba(143,233,200,.5)');
+          sg.addColorStop(1, 'rgba(63,156,133,.12)');
+          ctx.fillStyle = sg;
+          ctx.beginPath(); ctx.ellipse(sx, sy, sr, sr * .86, sa, 0, TAU()); ctx.fill();
+        }
+      } else {
+        for (var k = 0; k < 16; k++) {
+          var ka = k * 2.399 + S.seed, kr = Math.sqrt((k + .4) / 16) * R * .7;
+          var kx = cx + Math.cos(ka) * kr, ky = cy + Math.sin(ka) * kr * .9;
+          var ks = R * (.028 + (k % 3) * .012);
+          ctx.save();
+          ctx.translate(kx, ky);
+          ctx.rotate(Math.sin(now / 900 + k) * .12);
+          var kg = ctx.createRadialGradient(-ks * .3, -ks * .3, 0, 0, 0, ks * 1.2);
+          kg.addColorStop(0, '#fffbe8'); kg.addColorStop(.5, '#ffd84d'); kg.addColorStop(1, '#b8890f');
+          ctx.fillStyle = kg;
+          starPath(ctx, 0, 0, ks * 1.25, 5, -Math.PI / 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,.7)';
+        for (var sp2 = 0; sp2 < 5; sp2++) {
+          var wa = now / 700 + sp2 * 1.9;
+          var wx = cx + Math.cos(wa) * R * (.2 + sp2 * .09);
+          var wy = cy + Math.sin(wa * 1.1) * R * (.18 + sp2 * .08);
+          ctx.beginPath(); ctx.arc(wx, wy, R * .012, 0, TAU()); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     function drawInner() {
       var t = type();
+      var fl = curFill();
+      var pal = fl.inner;
       ctx.save();
       bodyPath(ctx);
       ctx.clip();
 
       var g = ctx.createRadialGradient(cx - R * .2, cy - R * .28, R * .05, cx, cy, R * 1.1);
-      g.addColorStop(0, t.inner[0]);
-      g.addColorStop(.55, t.inner[1]);
-      g.addColorStop(1, t.inner[2]);
+      g.addColorStop(0, pal[0]);
+      g.addColorStop(.55, pal[1]);
+      g.addColorStop(1, pal[2]);
       ctx.fillStyle = g;
       ctx.fillRect(cx - R * 1.4, cy - R * 1.4, R * 2.8, R * 2.8);
 
       // 속 재질
-      if (t.innerStyle === 'honey') {
+      if (fl) {
+        drawFill(fl);
+      } else if (t.innerStyle === 'honey') {
         for (var i = 0; i < 5; i++) {
           var a = i * 1.7 + S.seed, rad = R * (.18 + i * .13);
           var x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad * .9;
@@ -1262,20 +1408,42 @@
         ctx.restore();
       });
 
-      // 터져 나온 속 방울
+      // 터져 나온 속 내용물 — 캔디 조각 · 꿀 방울 · 슬라임 덩어리 · 별 구술
       S.splash.forEach(function (q) {
         var kk = 1 - q.life / q.max;
         if (kk <= 0) return;
         ctx.save();
         ctx.globalAlpha = Math.min(1, kk * 1.6);
-        var gq = ctx.createRadialGradient(q.x - q.r * .3, q.y - q.r * .35, 0, q.x, q.y, q.r);
-        gq.addColorStop(0, 'rgba(255,255,255,.95)');
-        gq.addColorStop(.4, q.col);
-        gq.addColorStop(1, q.col);
-        ctx.fillStyle = gq;
-        ctx.beginPath();
-        ctx.arc(q.x, q.y, q.r * (0.6 + .4 * kk), 0, TAU());
-        ctx.fill();
+        ctx.translate(q.x, q.y);
+        var rr = q.r * (0.6 + .4 * kk);
+        if (q.kind === 'candy') {
+          ctx.rotate(q.rot + q.life * q.vr);
+          var cg2 = ctx.createLinearGradient(-rr, -rr, rr, rr);
+          cg2.addColorStop(0, '#ffffff'); cg2.addColorStop(.45, q.col); cg2.addColorStop(1, q.col);
+          ctx.fillStyle = cg2;
+          roundRect(ctx, -rr, -rr * .8, rr * 2, rr * 1.6, rr * .5);
+          ctx.fill();
+        } else if (q.kind === 'stars') {
+          ctx.rotate(q.rot + q.life * q.vr * .5);
+          ctx.fillStyle = q.col;
+          starPath(ctx, 0, 0, rr * 1.5, 5, -Math.PI / 2);
+          ctx.fill();
+        } else if (q.kind === 'slime') {
+          ctx.rotate(q.rot * .3);
+          var sg2 = ctx.createRadialGradient(-rr * .35, -rr * .35, 0, 0, 0, rr * 1.2);
+          sg2.addColorStop(0, 'rgba(255,255,255,.9)'); sg2.addColorStop(.45, q.col); sg2.addColorStop(1, q.col);
+          ctx.fillStyle = sg2;
+          ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * .82, 0, 0, TAU()); ctx.fill();
+        } else {
+          var gq = ctx.createRadialGradient(-rr * .3, -rr * .35, 0, 0, 0, rr);
+          gq.addColorStop(0, 'rgba(255,255,255,.95)');
+          gq.addColorStop(.4, q.col);
+          gq.addColorStop(1, q.col);
+          ctx.fillStyle = gq;
+          ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU()); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.5)';
+          ctx.beginPath(); ctx.arc(-rr * .3, -rr * .35, rr * .22, 0, TAU()); ctx.fill();
+        }
         ctx.restore();
       });
 
@@ -1300,9 +1468,10 @@
 
     return {
       layout: layout, reset: reset, pick: pick, pressAt: pressAt, dragInner: dragInner, update: update, draw: draw,
+      setFill: setFill, fill: function () { return S.fill; }, fillEmoji: function () { return curFill().e; },
       state: function () {
         return {
-          type: S.type, wrap: S.wrap, peel: +S.peel.toFixed(2), broken: S.broken, stress: S.stress, cracks: S.cracks.length,
+          type: S.type, fill: S.fill, fillPick: fillPick, wrap: S.wrap, peel: +S.peel.toFixed(2), broken: S.broken, stress: S.stress, cracks: S.cracks.length,
           holes: S.holes.length, frags: S.frags.length, R: Math.round(R), cx: cx, cy: cy
         };
       }
@@ -1725,11 +1894,13 @@
 
     var P = {
       ext: 0, extT: 0, slide: 0, slideT: 0, drag: false, dragX0: 0,
-      ham: 0, hamT: 0, trig: 0, trigT: 0
+      ham: 0, hamT: 0, trig: 0, trigT: 0,
+      mag: 8, lock: false, lockT: 0
     };
     var R = {
       rot: 0, vel: 0, drag: false, lastA: 0, lastT: 0, spinSnd: 0,
-      loaded: [1, 1, 1, 0, 0, 0], ham: 0, hamT: 0, trig: 0, trigT: 0, snapPending: false, tickIdx: 0
+      loaded: [1, 1, 1, 0, 0, 0], ham: 0, hamT: 0, trig: 0, trigT: 0, snapPending: false, tickIdx: 0,
+      stopT: 0, lastTickAt: 0
     };
     var B = {
       lever: 0, leverT: 0, ext: 0, extT: 0, trig: 0, trigT: 0, ham: 0
@@ -1749,6 +1920,7 @@
       sync();
       if (sel === 0) {
         P.ext = P.extT = 0; P.slide = P.slideT = 0; P.ham = P.hamT = 0;
+        P.mag = 8; P.lock = false; P.lockT = 0;
       } else if (sel === 1) {
         R.rot = 0; R.vel = 0; R.loaded = [1, 1, 1, 0, 0, 0]; R.spinSnd = 0;
       } else {
@@ -2034,11 +2206,18 @@
       // 액세서리 레일 홈
       ctx.fillStyle = 'rgba(16,22,30,.55)';
       roundRect(ctx, 2, -3, 32, 5, 2); ctx.fill();
-      // 슬라이드 스톱
-      ctx.fillStyle = mg(-72, -18, -26, -6, '#f6fbff', '#c8d3e0', '#39424d');
-      roundRect(ctx, -70, -18, 44, 8, 4); ctx.fill();
-      outline(.8, .45);
-      screw(-64, -14, 2.6);
+      // 슬라이드 스톱 / 릴리스 레버 — 락백이면 위로 올라와 걸린다
+      ctx.save();
+      ctx.translate(-70, -13);
+      ctx.rotate(P.lockT * -.40);
+      ctx.fillStyle = mg(-2, -7, 40, 3, '#f6fbff', P.lock ? '#f0cf8a' : '#c8d3e0', '#39424d');
+      roundRect(ctx, -2, -7, 46, 9, 4); ctx.fill();
+      outline(.85, .55);
+      screw(4, -2.5, 2.4);
+      // 걸쇠 노치
+      ctx.fillStyle = 'rgba(12,18,26,.55)';
+      roundRect(ctx, 32, -6, 8, 7, 2); ctx.fill();
+      ctx.restore();
       // 테이크다운 레버
       ctx.fillStyle = 'rgba(28,36,46,.78)';
       roundRect(ctx, -104, -6, 20, 7, 2.5); ctx.fill();
@@ -2047,6 +2226,29 @@
       /* 방아쇠울 · 방아쇠 */
       guardRing(-52, 13, 44, 30);
       triggerBlade(-33, 15, P.trig, 20);
+
+      /* 총열 — 슬라이드가 뒤로 걸리면 드러난다 */
+      ctx.save();
+      // 약실 블록 (배출구 아래 어두운 금속 — 슬라이드가 걸리면 빈 약실이 드러남)
+      ctx.fillStyle = 'rgba(16,24,34,.92)';
+      roundRect(ctx, -120, -60, 196, 22, 4); ctx.fill();
+      // 총열 본체
+      var bw = 104 + P.ext * 54;
+      ctx.fillStyle = mg(40, -62, 150, -34, '#f8fcff', '#c7d2df', '#2c343e');
+      roundRect(ctx, 44, -62, bw, 27, 4); ctx.fill();
+      ctx.save();
+      roundRect(ctx, 44, -62, bw, 27, 4); ctx.clip();
+      brushed(44, -62, bw, 27, .22);
+      topLight(44, -62, bw, 5);
+      ctx.restore();
+      outline(1, .5);
+      // 배럴 부싱
+      if (P.ext > .4) {
+        ctx.fillStyle = mg(142, -66, 156, -30, '#fbfeff', '#cbd6e3', '#323a44');
+        roundRect(ctx, 142, -66, 12, 36, 4); ctx.fill();
+        outline(.8, .5);
+      }
+      ctx.restore();
 
       /* 슬라이드 */
       ctx.save();
@@ -2098,20 +2300,10 @@
       roundRect(ctx, -148, -84, 20, 11, 3); ctx.fill();
       ctx.fillStyle = 'rgba(10,14,20,.85)';
       roundRect(ctx, -142, -81, 8, 5, 1.5); ctx.fill();
-      // 앞 총열 연장
-      if (P.ext > .01) {
-        var ex = P.ext * 54;
-        ctx.fillStyle = mg(146, -66, 150 + ex, -30, '#f8fcff', '#cbd6e3', '#333b45');
-        roundRect(ctx, 144, -66, ex + 8, 34, 5); ctx.fill();
-        outline(1, .5);
-        for (var k = 0; k < 4; k++) {
-          ctx.strokeStyle = 'rgba(16,24,34,.35)'; ctx.lineWidth = 2;
-          var xx = 150 + 4 + k * (ex - 8) / 4;
-          ctx.beginPath(); ctx.moveTo(xx, -64); ctx.lineTo(xx, -34); ctx.stroke();
-        }
-        topLight(144, -66, ex + 8, 8);
-      }
-      // 총구
+      // 슬라이드 끝
+      ctx.restore(); /* slide */
+
+      /* 총구 (슬라이드와 무관하게 제자리) */
       var mu = muzzleX() - 4;
       ctx.save();
       ctx.translate(mu, -49);
@@ -2124,7 +2316,6 @@
       ctx.fillStyle = '#02040a';
       ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU()); ctx.fill();
       ctx.restore();
-      ctx.restore(); /* slide */
 
       /* 해머 (슬라이드 뒤) */
       hammer(-156, -40, P.ham * -.75, 21);
@@ -2132,13 +2323,17 @@
       muzzleFlash(muzzleX() + 8, -49, 1);
       ctx.restore();
 
-      // 각인 캡션
+      // 장탄 수 · 락백 상태
       ctx.save();
-      ctx.globalAlpha = .55;
-      ctx.fillStyle = '#dce6f4';
-      ctx.font = '700 9px Pretendard, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('SLIDE  ·  RACK  ·  FIRE', cx + 30 * SC, cy + 118 * SC);
+      ctx.globalAlpha = .88;
+      ctx.font = '700 10px Pretendard, sans-serif';
+      ctx.fillStyle = P.lock ? '#ffd9a0' : '#eaf2ff';
+      ctx.fillText(P.lock ? '⚠ SLIDE LOCK — 릴리스 레버' : '● ' + P.mag + ' / 8', cx, cy + 124 * SC);
+      ctx.globalAlpha = .5;
+      ctx.font = '700 8.5px Pretendard, sans-serif';
+      ctx.fillStyle = '#dce6f4';
+      ctx.fillText('SLIDE  ·  RACK  ·  FIRE', cx, cy + 140 * SC);
       ctx.restore();
     }
 
@@ -2357,14 +2552,16 @@
     /* ═══════════════ ③ 볼트액션 ═══════════════ */
     function bStockPath() {
       ctx.beginPath();
-      ctx.moveTo(-190, -22);
-      ctx.lineTo(-122, -18);
-      ctx.quadraticCurveTo(-104, -16, -98, -4);
+      ctx.moveTo(-191, -16);
+      ctx.quadraticCurveTo(-178, -26, -160, -28);   // 개머리판 위 곡선
+      ctx.quadraticCurveTo(-143, -30, -128, -27);   // 빗(comb) 볼록
+      ctx.quadraticCurveTo(-113, -24, -104, -14);   // 손목으로 내려오는 곡선
+      ctx.quadraticCurveTo(-100, -8, -98, -4);
       ctx.lineTo(-90, 10);
       ctx.quadraticCurveTo(-84, 26, -92, 40);
       ctx.lineTo(-106, 46);
       ctx.quadraticCurveTo(-140, 54, -176, 52);
-      ctx.quadraticCurveTo(-192, 40, -190, -22);
+      ctx.quadraticCurveTo(-193, 40, -191, -16);
       ctx.closePath();
     }
     function bForePath() {
@@ -2382,6 +2579,58 @@
       ctx.moveTo(40, -40); ctx.lineTo(172, -40); ctx.lineTo(172, -10); ctx.lineTo(40, -10);
       ctx.closePath();
     }
+    /* 상단 스코프 — 튜브·오큘러·오브젝티브 벨·링·조정 노브 */
+    function drawScope() {
+      ctx.save();
+      // 마운트 베이스 2개
+      ctx.fillStyle = mg(-62, -54, -40, -40, '#dbe4ee', '#8b98a7', '#222a33');
+      roundRect(ctx, -64, -54, 18, 12, 2); ctx.fill(); outline(.8, .5);
+      roundRect(ctx, 10, -54, 18, 12, 2); ctx.fill(); outline(.8, .5);
+      // 튜브
+      ctx.fillStyle = mg(-80, -78, 46, -54, '#f7fbff', '#c2cedb', '#2c343e');
+      roundRect(ctx, -80, -76, 122, 20, 9); ctx.fill();
+      ctx.save();
+      roundRect(ctx, -80, -76, 122, 20, 9); ctx.clip();
+      brushed(-80, -76, 126, 20, .20);
+      topLight(-80, -76, 126, 6);
+      ctx.restore();
+      outline(1.1, .55);
+      // 링 2개
+      ctx.fillStyle = mg(-54, -78, -44, -54, '#eef4fc', '#b6c2d0', '#333b45');
+      roundRect(ctx, -56, -79, 11, 26, 3); ctx.fill(); outline(.8, .5);
+      roundRect(ctx, 18, -79, 11, 26, 3); ctx.fill(); outline(.8, .5);
+      // 오큘러(뒤) · 오브젝티브 벨(앞)
+      ctx.fillStyle = mg(-100, -80, -76, -52, '#f7fbff', '#c8d4e1', '#2e3640');
+      roundRect(ctx, -98, -80, 24, 28, 9); ctx.fill(); outline(1, .55);
+      ctx.fillStyle = mg(36, -82, 64, -50, '#f8fcff', '#cbd6e3', '#303842');
+      roundRect(ctx, 36, -82, 27, 32, 11); ctx.fill(); outline(1, .55);
+      // 앞 렌즈 — 푸른 코팅 유리
+      var lg = ctx.createRadialGradient(54, -75, 1, 56, -66, 13);
+      lg.addColorStop(0, '#d6f7ff');
+      lg.addColorStop(.45, '#4f8fd6');
+      lg.addColorStop(.85, '#16325c');
+      lg.addColorStop(1, '#0a1526');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.ellipse(56, -66, 7.5, 12.5, 0, 0, TAU()); ctx.fill();
+      ctx.strokeStyle = 'rgba(220,240,255,.6)'; ctx.lineWidth = 1; ctx.stroke();
+      // 뒤 렌즈 (어둡게)
+      ctx.fillStyle = '#0c1522';
+      ctx.beginPath(); ctx.ellipse(-86, -66, 6.5, 11, 0, 0, TAU()); ctx.fill();
+      // 조정 노브 (상단 · 측면)
+      ctx.fillStyle = mg(-30, -90, -12, -74, '#f2f7fd', '#b9c5d3', '#2c343e');
+      roundRect(ctx, -31, -90, 18, 12, 3); ctx.fill(); outline(.8, .5);
+      ctx.fillStyle = 'rgba(22,30,40,.55)';
+      for (var kn = 0; kn < 3; kn++) { roundRect(ctx, -28 + kn * 5, -89, 2.4, 10, 1); ctx.fill(); }
+      ctx.fillStyle = mg(-14, -66, 0, -48, '#eef4fc', '#b6c2d0', '#333b45');
+      roundRect(ctx, -16, -66, 13, 14, 4); ctx.fill(); outline(.8, .5);
+      ctx.fillStyle = 'rgba(22,30,40,.5)';
+      roundRect(ctx, -10, -62, 2.4, 7, 1); ctx.fill();
+      // 유리 반짝임
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(54, -69, 6.5, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+      ctx.restore();
+    }
+
     function drawBolt() {
       softShadow(ctx, cx + 2, cy + 92 * SC, 158 * SC, 18 * SC, .42);
       tg();
@@ -2401,6 +2650,28 @@
       ctx.fillRect(-192, -22, 110, 42);
       ctx.restore();
       outline(1.2, .55, bStockPath);
+      // 볼(cheek) 패드 — 곡선 개머리판 위에 얹힌 곡선 조각
+      ctx.save();
+      ctx.fillStyle = mg(-176, -36, -124, -24, '#eaf2fa', '#a9b6c5', '#2a323c');
+      ctx.beginPath();
+      ctx.moveTo(-178, -27);
+      ctx.quadraticCurveTo(-152, -41, -126, -33);
+      ctx.quadraticCurveTo(-120, -29, -125, -25);
+      ctx.quadraticCurveTo(-152, -33, -178, -21);
+      ctx.closePath();
+      ctx.fill(); outline(.9, .5);
+      ctx.beginPath();
+      ctx.moveTo(-172, -26);
+      ctx.quadraticCurveTo(-150, -36, -130, -30);
+      ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      // 개머리판 아래 곡선 이음선
+      ctx.beginPath();
+      ctx.moveTo(-182, 44);
+      ctx.quadraticCurveTo(-160, 50, -136, 48);
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
+      ctx.stroke();
       // 버트 플레이트
       ctx.fillStyle = 'rgba(14,19,26,.85)';
       ctx.beginPath();
@@ -2508,6 +2779,9 @@
       ctx.restore();
       ctx.restore();
 
+      /* 상단 스코프 */
+      drawScope();
+
       /* 볼트 */
       ctx.save();
       ctx.fillStyle = mg(-44, -38, -2, -16, '#f4f9ff', '#c4cfdc', '#333c46');
@@ -2571,9 +2845,9 @@
       ctx.fillStyle = '#eaf2ff';
       ctx.font = '600 11px Pretendard, sans-serif';
       ctx.textAlign = 'center';
-      var hint = sel === 0 ? '슬라이드 톡 → 총열 길이 · 뒤로 당기면 철컥 · 방아쇠로 격발'
-        : sel === 1 ? '약실을 탭해 장전 · 실린더를 휙 돌리고 · 방아쇠를 당겨봐'
-          : '볼트 손잡이 2단 찰칵 · 총열 길이 조절 · 방아쇠로 격발';
+          var hint = sel === 0 ? '총열 톡 → 길이 · 방아쇠 격발 · 마지막 탄이면 락백 · 릴리스 레버로 재장전'
+        : sel === 1 ? '약실 탭 장전 · 실린더를 휙 — 탁탁탁 점점 느려져 · 방아쇠 격발'
+          : '볼트 손잡이 2단 찰칵 · 스코프 달린 볼트액션 · 방아쇠로 격발';
       ctx.fillText(hint, cx, Math.min(ch - 10, cy + 158 * SC));
       ctx.restore();
     }
@@ -2589,6 +2863,12 @@
       sync();
       var p = toLocal(px, py);
       if (sel === 0) {
+        // 슬라이드 릴리스 레버 — 락백을 풀고 재장전
+        if (p.x > -84 && p.x < -18 && p.y > -26 && p.y < -2) {
+          if (P.lock) releaseSlide();
+          else { play('gunMetalTouch', .3); toast('릴리스 레버 — 지금은 걸려 있지 않아', 1100); }
+          return;
+        }
         if (p.y > -80 && p.y < -18 && p.x > -156 && p.x < 60) {
           P.drag = true; P.dragX0 = p.x;
           play('gunMetalTouch', .32);
@@ -2685,10 +2965,14 @@
       if (sel === 0 && P.drag) {
         P.drag = false;
         if (P.slide > .12) {
-          P.slide = 0;
-          play('gunRack', .62, rnd(.96, 1.04));
-          haptic([12, 22, 12]);
-          toast('철컥—찰칵! 슬라이드가 제자리로', 1200);
+          if (P.lock) { P.slide = .92; releaseSlide(); }
+          else {
+            P.slide = 0;
+            play('gunRack', .62, rnd(.96, 1.04));
+            haptic([12, 22, 12]);
+            if (P.mag < 8) toast('철컥—찰칵! 슬라이드가 제자리로 · ' + P.mag + '발 남음', 1300);
+            else toast('철컥—찰칵! 슬라이드가 제자리로', 1200);
+          }
         }
       }
       if (sel === 1 && R.drag) {
@@ -2700,34 +2984,77 @@
     function spinTick() {
       var step = TAU() / 6;
       var idx = Math.floor((R.rot + Math.PI * .2) / step);
-      if (idx !== R.tickIdx) {
-        R.tickIdx = idx;
-        var sp = Math.min(1, Math.abs(R.vel) / 8);
-        if (sp > .25) {
-          play('gunCylTick', .22 + sp * .30, rnd(.9, 1.16));
-          if (sp > .6) haptic(2);
-          if (sp > .5 && performance.now() - R.spinSnd > 850) {
-            R.spinSnd = performance.now();
-            play('gunCylSpin', .42 + sp * .2, rnd(.96, 1.05));
-          }
-        }
+      if (idx === R.tickIdx) return;
+      var crossed = Math.min(2, Math.abs(idx - R.tickIdx));
+      R.tickIdx = idx;
+      // 각도 변화량에 맞춰 약실을 통과할 때마다 딸깍 — 속도에 비례해 점점 느려진다
+      var sp = clamp(Math.abs(R.vel) / 18, 0, 1);
+      var vol = .14 + sp * .42;
+      var rate = (.58 + sp * .82) * (.97 + (Math.abs(idx) % 6) * .012);
+      for (var i = 0; i < crossed; i++) ratchetTick(rate, vol * (i ? .68 : 1));
+      if (sp > .55) haptic(2);
+      if (sp > .6 && performance.now() - R.spinSnd > 850) {
+        R.spinSnd = performance.now();
+        play('gunCylSpin', .32 + sp * .2, rnd(.96, 1.05));
       }
+    }
+
+    /* 0ms 버퍼 재생(Web Audio)으로 래칫 틱 — 실린더 속도를 그대로 반영 */
+    function pulsed(src, vol, rate) {
+      if (window.PauseAudio) {
+        try {
+          if (window.PauseAudio.play(src, clamp(vol, 0, 1), rate) === true) return true;
+        } catch (e) {}
+      }
+      return false;
+    }
+    function ratchetTick(rate, vol) {
+      var v = clamp(vol * (window.__1MIN_V ? window.__1MIN_V.sfx : 1), 0, 1);
+      if (!pulsed('asmr_gun_cyl_tick.mp3', v, rate)) play('gunCylTick', v, rate);
     }
 
     /* ═══════════════ 격발 ═══════════════ */
     function firePistol() {
       if (performance.now() - lastTap < 220) return;
       lastTap = performance.now();
+      if (P.lock) {
+        play('gunDry', .55, rnd(.94, 1.05));
+        haptic([5, 10, 5]);
+        toast('탁 — 슬라이드가 걸려 있어. 릴리스 레버를 눌러봐', 1400);
+        return;
+      }
+      P.mag = Math.max(0, P.mag - 1);
       P.trig = 1; P.trigT = 1;
       P.ham = 1; P.hamT = 1;
       play('gunHammer', .5);
       setTimeout(function () {
         P.hamT = 0;
-        P.slide = 1;
-        setTimeout(function () { P.slide = 0; play('gunRack', .3, 1.15); }, 90);
+        P.slide = .62;
         fireFx(muzzleX() + 16, -49, 58, false);
         addCasing(18, -52, false);
+        if (P.mag <= 0) {
+          setTimeout(function () {
+            P.lock = true;
+            play('gunSlideShort', .55, .84);
+            play('metalSnap', .42, .92);
+            haptic([10, 18, 10]);
+            toast('철컥 — 마지막 탄! 슬라이드가 뒤로 걸렸어', 1700);
+          }, 95);
+        } else {
+          setTimeout(function () { P.slide = 0; play('gunRack', .3, 1.15); }, 90);
+        }
       }, 40);
+    }
+
+    function releaseSlide() {
+      if (!P.lock) return;
+      P.lock = false;
+      P.mag = 8;
+      P.slide = .18;
+      play('gunRack', .7, .97);
+      haptic([10, 22, 12]);
+      setTimeout(function () { play('gunLoad', .45, 1.06); }, 70);
+      toast('철컥! — 슬라이드 릴리스 · 8발 재장전', 1700);
     }
     function fireRevolver() {
       if (performance.now() - lastTap < 260) return;
@@ -2790,18 +3117,29 @@
       }
 
       P.ext += (P.extT - P.ext) * Math.min(1, dt * 12);
-      P.slide += ((P.drag ? P.slide : 0) - P.slide) * Math.min(1, dt * 16);
+      P.slide += ((P.drag ? P.slide : (P.lock ? .92 : 0)) - P.slide) * Math.min(1, dt * 16);
+      P.lockT += ((P.lock ? 1 : 0) - P.lockT) * Math.min(1, dt * 12);
       P.ham += (P.hamT - P.ham) * Math.min(1, dt * 14);
       P.trig += ((P.trigT ? 1 : 0) - P.trig) * Math.min(1, dt * 15);
       P.trigT = 0;
 
       if (!R.drag) {
+        var prevVel = R.vel;
         R.rot += R.vel * dt;
         R.vel *= Math.pow(.986, dt * 60);
-        if (Math.abs(R.vel) > .22) spinTick();
+        if (Math.abs(R.vel) > .2) spinTick();
         else {
           R.vel *= .86;
-          if (Math.abs(R.vel) < .25) { R.vel = 0; if (R.snapPending) { R.snapPending = false; snapCylinder(); } }
+          if (Math.abs(R.vel) < .25) {
+            if (Math.abs(prevVel) >= .25) {
+              // 멈추기 직전 마지막 딸깍 + 짧은 금속 정지음
+              ratchetTick(.9 + Math.random() * .1, .1);
+              if (!pulsed('asmr_gun_cyl_stop.mp3', .26 * (window.__1MIN_V ? window.__1MIN_V.sfx : 1), .92))
+                play('gunCylStop', .26, .92);
+            }
+            R.vel = 0;
+            if (R.snapPending) { R.snapPending = false; snapCylinder(); }
+          }
         }
       }
       R.ham += (R.hamT - R.ham) * Math.min(1, dt * 14);
@@ -2829,7 +3167,7 @@
         sync();
         return {
           item: sel, cx: cx, cy: cy, SC: SC, ch: ch, cw: cw,
-          pistol: { ext: +P.ext.toFixed(2), slide: +P.slide.toFixed(2), ham: +P.ham.toFixed(2) },
+          pistol: { ext: +P.ext.toFixed(2), slide: +P.slide.toFixed(2), ham: +P.ham.toFixed(2), mag: P.mag, lock: P.lock, lockT: +P.lockT.toFixed(2) },
           revolver: { rot: +R.rot.toFixed(3), vel: +R.vel.toFixed(2), loaded: R.loaded.slice(), fireIdx: revFireIdx() },
           bolt: { lever: B.leverT, ext: +B.ext.toFixed(2) },
           casings: CASS.length, flash: +RC.flash.toFixed(2)
@@ -2883,21 +3221,28 @@
   function renderActions() {
     var box = $('asmrActions');
     if (!box) return;
-    var h = '';
+    var h = '', fillRow = '';
     if (mode === 'wax') {
-      h = '<button type="button" class="abtn primary" id="asmrReset">🔄 새 왁뿌볼</button>' +
+      fillRow = '<div class="afill" role="group" aria-label="속 내용물">';
+      for (var fi = 0; fi < FILLERS.length; fi++) {
+        var f = FILLERS[fi], fon = f.id === fillPick;
+        fillRow += '<button type="button" class="afill-btn' + (fon ? ' on' : '') + '" data-fill="' + f.id +
+          '" aria-pressed="' + (fon ? 'true' : 'false') + '"><b>' + f.e + '</b>' + f.n + '</button>';
+      }
+      fillRow += '</div>';
+      h = '<div class="abtns"><button type="button" class="abtn primary" id="asmrReset">🔄 새 왁뿌볼</button>' +
         '<button type="button" class="abtn" id="asmrSound">🔊 소리</button>' +
-        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button>';
+        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button></div>';
     } else if (mode === 'slime') {
-      h = '<button type="button" class="abtn primary" id="asmrReset">🔄 다듬기</button>' +
+      h = '<div class="abtns"><button type="button" class="abtn primary" id="asmrReset">🔄 다듬기</button>' +
         '<button type="button" class="abtn" id="asmrNew">🫳 새 슬라임</button>' +
-        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button>';
+        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button></div>';
     } else {
-      h = '<button type="button" class="abtn primary" id="asmrReset">🔄 처음 상태</button>' +
+      h = '<div class="abtns"><button type="button" class="abtn primary" id="asmrReset">🔄 처음 상태</button>' +
         '<button type="button" class="abtn" id="asmrSound">🔊 소리</button>' +
-        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button>';
+        '<button type="button" class="abtn" data-mix="1">🎚️ 믹서</button></div>';
     }
-    box.innerHTML = h;
+    box.innerHTML = fillRow + h;
     var r = $('asmrReset');
     if (r) r.addEventListener('click', function () {
       if (mode === 'wax') { WAX.reset(); toast('새 왁뿌볼을 꺼냈어 🫧', 1300); }
@@ -2916,7 +3261,7 @@
     var h = $('asmrHint');
     if (!h) return;
     h.textContent = mode === 'wax'
-      ? (WAX.state().wrap ? '비닐을 문질러 벗긴 다음, 톡톡 눌러 껍질을 깨봐' : '톡톡 누르면 금이 가고, 꾹 누르면 콰삭! — 깨진 속을 만져봐')
+      ? (WAX.state().wrap ? '비닐을 문질러 벗긴 다음, 톡톡 눌러 껍질을 깨봐' : '톡톡 누르면 금이 가고, 꾹 누르면 콰삭! — 속 ' + WAX.fillEmoji() + '을 만져봐')
       : mode === 'slime'
         ? '꾹 누른 자국이 남아요 · 드래그하면 쭉 늘어나요'
         : '총을 골라 장전하고, 슬라이드·실린더·볼트를 움직여 봐 — 철컥 차르륵';
@@ -3052,6 +3397,15 @@
       }
     });
 
+    var acts = $('asmrActions');
+    if (acts) acts.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-fill]') : null;
+      if (!b || mode !== 'wax') return;
+      WAX.setFill(b.getAttribute('data-fill'));
+      renderActions();
+      updateHint();
+    });
+
     cv.addEventListener('pointerdown', onDown, { passive: false });
     cv.addEventListener('pointermove', onMove, { passive: false });
     cv.addEventListener('pointerup', onUp);
@@ -3128,6 +3482,7 @@
           if (mode === 'wax') WAX.pick(i); else if (mode === 'slime') SLIME.pick(i);
           else { picks.metal = i; renderItems(); }
         },
+        setFill: function (id) { WAX.setFill(id); renderActions(); },
         reset: function () { WAX.reset(); SLIME.reset(); METAL.reset(); },
         timerSet: REST.set
       };

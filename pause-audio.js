@@ -202,9 +202,10 @@
   });
 
   window.PauseAudio = {
-    /* 새 코드용 즉시 재생 (지연 0ms) */
-    play: function (src, vol) {
-      return playUrl(src, { volume: typeof vol === 'number' ? vol : 1, muted: false, loop: false, playbackRate: 1 });
+    /* 새 코드용 즉시 재생 (지연 0ms) — rate 로 재생 속도/음높이 조절 */
+    play: function (src, vol, rate) {
+      return playUrl(src, { volume: typeof vol === 'number' ? vol : 1, muted: false, loop: false,
+                            playbackRate: typeof rate === 'number' ? rate : 1 });
     },
     preload: function (list) { (list || []).forEach(function (s) { load(s); }); },
     state: function () { return ctx ? ctx.state : 'none'; },
