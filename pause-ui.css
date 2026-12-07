@@ -1,0 +1,87 @@
+/* ─────────────────────────────────────────────────────────────
+   1분 휴식 · 1MIN — 미니멀 3줄 UI (구역 · 배경 · 종류 아코디언)
+   상단 2줄 + 중앙 놀이터 + 하단 1줄. 웹·미니앱 공통.
+   ───────────────────────────────────────────────────────────── */
+.top{gap:0}
+.head{align-items:center;gap:6px;flex-wrap:nowrap;margin-bottom:7px}
+.head .title{gap:5px;flex:0 1 auto;min-width:0}
+.head .title .leaf{font-size:15px;line-height:1}
+.head .title h1{font-size:14.5px;letter-spacing:-.4px;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.head .proto-tag{display:none}
+.hstats{display:flex;align-items:center;gap:4px;margin-left:auto;min-width:0;justify-content:flex-end}
+.hstats .stat{padding:4px 7px;font-size:10.5px;border-radius:10px;white-space:nowrap}
+.hstats .stat.stay{padding:4px 7px;font-size:10.5px;gap:3px}
+.hstats .sb-live{padding:4px 7px;font-size:10px;border-radius:10px;gap:4px}
+.hstats .sb-live i{width:6px;height:6px}
+.hstats .sb-btn{padding:4px 7px;font-size:12px;border-radius:10px;line-height:1}
+.hstats .sb-btn .lbl{display:none}
+.rooms[hidden]{display:none !important}
+
+.selbar{display:flex;align-items:center;gap:5px;min-width:0}
+.seg{display:flex;flex:0 0 auto;gap:2px;padding:2px;border-radius:11px;
+  background:rgba(0,0,0,.34);border:1px solid var(--line);backdrop-filter:blur(6px)}
+.segb{border:0;background:transparent;color:#a9b6cc;font:inherit;font-size:10.5px;font-weight:800;
+  padding:5px 6px;border-radius:9px;cursor:pointer;white-space:nowrap;transition:.16s;touch-action:manipulation}
+.segb.on{background:rgba(255,255,255,.22);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.24)}
+.segb:active{transform:scale(.97)}
+.sel{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;gap:4px;justify-content:center;
+  border:1px solid var(--line);background:rgba(0,0,0,.34);color:#e7ecf7;font:inherit;
+  font-size:11px;font-weight:800;padding:6px 7px;border-radius:11px;cursor:pointer;
+  backdrop-filter:blur(6px);white-space:nowrap;transition:.16s;touch-action:manipulation}
+.sel .k{flex:0 0 auto;font-size:11px;line-height:1}
+.sel .v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.sel .cv{flex:0 0 auto;font-size:8.5px;opacity:.72;transition:transform .25s}
+.sel.on{background:rgba(125,211,252,.24);border-color:rgba(125,211,252,.58);color:#fff}
+.sel.on .cv{transform:rotate(180deg)}
+.sel:active{transform:scale(.98)}
+
+.drawer{max-height:0;opacity:0;overflow:hidden;transform:translateY(-5px);
+  transition:max-height .34s cubic-bezier(.3,1,.4,1),opacity .2s ease,transform .3s ease}
+.drawer.open{opacity:1;transform:none}
+.drawer.scene.open{max-height:66px}
+.drawer.kind.open{max-height:136px}
+.drawer.extra.open{max-height:126px}
+.drawer-in{display:flex;flex-direction:column;gap:6px;padding-top:7px}
+.extra-chips{display:flex;gap:5px;min-width:0;overflow:hidden}
+.extra-chips .stat{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:4px 8px;white-space:nowrap;max-width:52%;overflow:hidden;text-overflow:ellipsis}
+.extra-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.extra-acts .act{padding:8px 6px;font-size:11px}
+
+.bottom{gap:6px}
+.bar{display:flex;align-items:center;gap:5px;min-width:0}
+.bar-main{flex:1 1 auto;min-width:0;display:flex;gap:5px}
+#smokeActs{display:grid;grid-template-columns:1fr;gap:5px}
+.bar .asmr-actions{flex:1 1 auto;min-width:0;display:flex;gap:5px}
+.bar .act{padding:9px 8px;font-size:11px;border-radius:12px;min-width:0;white-space:nowrap;
+  overflow:hidden;display:flex;align-items:center;justify-content:center;gap:4px;touch-action:manipulation}
+.bar .act.primary{background:linear-gradient(180deg,rgba(125,211,252,.34),rgba(125,211,252,.16));
+  border-color:rgba(125,211,252,.5);color:#fff}
+.sound-ctl{flex:0 0 auto;padding:0;overflow:hidden;gap:0;display:flex}
+.sound-ctl button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;
+  padding:9px 7px;cursor:pointer;line-height:1;touch-action:manipulation}
+.sound-ctl #soundBtn{flex:0 0 auto;width:auto;border-right:1px solid rgba(255,255,255,.12)}
+.sound-ctl button:active{background:rgba(255,255,255,.1)}
+.sound-ctl #mixBtn{position:static;width:auto;height:auto;border-radius:0}
+.more.on{background:rgba(255,214,140,.2);border-color:rgba(255,214,140,.5);color:#ffe9b8}
+.melon-mini{flex:0 0 auto;width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;text-decoration:none;border-radius:12px;
+  background:rgba(255,214,140,.14);border:1px solid rgba(255,214,140,.36)}
+.melon-mini:active{transform:scale(.96)}
+
+/* 방에 따라 필요한 것만 */
+#asmrActions{display:none}
+#asmrKind{display:none}
+body[data-room="asmr"] #asmrActions{display:flex}
+body[data-room="asmr"] #asmrKind{display:flex;flex-direction:column;gap:6px}
+body[data-room="asmr"] #smokeActs,
+body[data-room="asmr"] #soundCtl,
+body[data-room="asmr"] #lightRow,
+body[data-room="asmr"] #extraBlock{display:none}
+body[data-room="asmr"] #modes,
+body[data-room="asmr"] #flavors{display:none}
+@media (max-width:359px){
+  .head .title h1{font-size:13px}
+  .hstats .stat{font-size:10px;padding:4px 6px}
+  .sel{font-size:10px;padding:6px 6px}
+  .segb{font-size:10px;padding:5px 5px}
+}

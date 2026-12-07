@@ -2103,8 +2103,8 @@
     // 본체 소리 버튼과도 맞춘다
     try {
       var b = $('soundBtn');
-      var on = b && /ON/.test(b.textContent);
-      if (on === masterMuted) b.click();
+      var off = !!(b && b.classList.contains('off'));
+      if (off !== masterMuted) b.click();
     } catch (e) {}
     syncSoundBtn();
     if (!masterMuted) play('metalClick', .4);
@@ -2251,13 +2251,12 @@
 
     // 본체 소리 버튼과 상태 동기화
     var sb = $('soundBtn');
-    if (sb && /OFF/.test(sb.textContent)) { masterMuted = true; syncSoundBtn(); }
+    if (sb && sb.classList.contains('off')) { masterMuted = true; syncSoundBtn(); }
     if (sb) {
       new MutationObserver(function () {
-        var on = /ON/.test(sb.textContent);
-        masterMuted = !on;
+        masterMuted = sb.classList.contains('off');
         syncSoundBtn();
-      }).observe(sb, { childList: true, subtree: true, characterData: true });
+      }).observe(sb, { attributes: true, attributeFilter: ['class'] });
     }
 
     // 바다앞 해안도로: 윤슬 반짝임 생성

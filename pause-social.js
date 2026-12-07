@@ -394,7 +394,7 @@
   /* ── 연결 ── */
   function setCount(n) {
     online = n;
-    if (onlineEl) onlineEl.textContent = n > 0 ? n + '명 접속 중' : '접속 확인 중';
+    if (onlineEl) onlineEl.textContent = n > 0 ? n + '명' : '···';
     if (cpOnline) cpOnline.textContent = '🟢 ' + n + '명';
   }
   function status(cls, label) {
@@ -406,7 +406,7 @@
 
   function initBackend() {
     if (!HAS_BACKEND) {
-      status('wait', '실시간 연결 준비 중');
+      status('wait', '···');
       return;
     }
     try {
@@ -415,7 +415,7 @@
         realtime: { params: { eventsPerSecond: 8 } }
       });
     } catch (e) {
-      status('off', '연결 오류');
+      status('off', '오프');
       return;
     }
     logVisit();
