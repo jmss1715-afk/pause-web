@@ -170,7 +170,7 @@
     });
   }
 
-  /* ── 연결 ──
+  /* ── 연결 ── */
   function setCount(n) {
     online = n;
     if (onlineEl) onlineEl.textContent = n > 0 ? n + '명 접속 중' : '접속 확인 중';
