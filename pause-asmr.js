@@ -225,13 +225,13 @@
   /* 왁뿌볼 속 내용물 — 고르거나 랜덤으로 */
   var FILLERS = [
     { id: 'auto', e: '🎲', n: '랜덤' },
-    { id: 'candy', e: '🍬', n: '캔디/참', inner: ['#fff4fb', '#ffc7e2', '#ff6fa9'],
+    { id: 'candy', e: '🍬', n: '캔디/참', inner: ['#fffdfa', '#ffe6ef', '#ffb3cc'],
       splash: ['#ff5c9a', '#ffd166', '#6be2a5', '#68c7ff', '#c08cff', '#ffffff'], sfx: 'fillCandy' },
     { id: 'honey', e: '🍯', n: '꿀', inner: ['#fff4cb', '#f4b52c', '#9c5c03'],
       splash: ['#ffd24d', '#ffb01f', '#ffe9a3'], sfx: 'fillHoney' },
     { id: 'slime', e: '🫧', n: '슬라임', inner: ['#e9fff6', '#8fe9c8', '#3f9c85'],
       splash: ['#8ff0c8', '#54d6a4', '#d9fff1'], sfx: 'fillSlime' },
-    { id: 'stars', e: '⭐', n: '별 구슬', inner: ['#fffbe0', '#f6d463', '#b8890f'],
+    { id: 'stars', e: '⭐', n: '별 구슬', inner: ['#2a3566', '#1b2450', '#0b1026'],
       splash: ['#fff2a8', '#ffd84d', '#fffbe8'], sfx: 'fillStars' }
   ];
 
