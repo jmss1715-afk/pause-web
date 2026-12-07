@@ -393,9 +393,11 @@
     }
 
     function addHole(x, y, r, strength) {
-      var pts = [], seg = 9 + Math.floor(Math.random() * 5);
+      var pts = [], seg = 18 + Math.floor(Math.random() * 7);
       for (var i = 0; i < seg; i++) {
-        var a = i / seg * TAU(), rr = r * rnd(.72, 1.18);
+        var a = i / seg * TAU() + rnd(-.05, .05);
+        var rr = r * (0.62 + Math.random() * 0.62);
+        if (i % 3 === 0) rr *= rnd(.62, .82);
         pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
       }
       S.holes.push({ x: x, y: y, r: r, pts: pts, t: performance.now() });
@@ -699,13 +701,25 @@
         ctx.save();
         ctx.globalAlpha = .5;
         ctx.fillStyle = t.inner[0];
-        for (var d = 0; d < 3; d++) {
-          var dx = cx + (d - 1) * R * .3, dy = cy + R * .42;
+        for (var d = 0; d < 4; d++) {
+          var dx = cx + (d - 1.5) * R * .24, dy = cy + R * .46;
+          var wob = Math.sin(performance.now() / 900 + d) * 3;
           ctx.beginPath();
-          ctx.ellipse(dx, dy + Math.sin(performance.now() / 900 + d) * 3, R * .16, R * .24, 0, 0, TAU());
+          ctx.moveTo(dx - R * .09, cy + R * .30);
+          ctx.quadraticCurveTo(dx - R * .11, dy + wob, dx, dy + R * .10 + wob);
+          ctx.quadraticCurveTo(dx + R * .11, dy + wob, dx + R * .09, cy + R * .30);
+          ctx.closePath();
           ctx.fill();
         }
         ctx.restore();
+        // 꿀 광택
+        var gg = ctx.createRadialGradient(cx - R * .18, cy + R * .05, 0, cx - R * .1, cy + R * .12, R * .5);
+        gg.addColorStop(0, 'rgba(255,252,214,.55)');
+        gg.addColorStop(1, 'rgba(255,252,214,0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath();
+        ctx.ellipse(cx - R * .06, cy + R * .08, R * .34, R * .22, -.3, 0, TAU());
+        ctx.fill();
       } else if (t.innerStyle === 'nugget') {
         // 나노블럭처럼 알록달록한 알갱이
         var cols = ['#ff6b8a', '#ffd93d', '#6be2a5', '#68c7ff', '#c08cff', '#ff9f68'];
@@ -823,8 +837,17 @@
         ctx.restore();
 
         // 깨진 단면: 안쪽 그림자 + 밝은 모서리
+        ctx.save();
         holePath(ctx, h);
-        ctx.strokeStyle = 'rgba(0,0,0,.42)';
+        ctx.clip();
+        holePath(ctx, h);
+        ctx.strokeStyle = 'rgba(52,26,0,.30)';
+        ctx.lineWidth = 16;
+        ctx.stroke();
+        ctx.restore();
+
+        holePath(ctx, h);
+        ctx.strokeStyle = 'rgba(0,0,0,.45)';
         ctx.lineWidth = 3;
         ctx.stroke();
         holePath(ctx, h);
@@ -1142,24 +1165,34 @@
         ctx.restore();
       });
 
-      // 아래로 늘어지는 꿀 방울
+      // 바닥에 맺힌 꿀 한 방울 (몸과 이어진 목)
       if (t.drip) {
         var wob = Math.sin(performance.now() / 620) * R * .012;
-        ctx.fillStyle = t.mid;
+        var dg = ctx.createRadialGradient(cx - R * .05, cy + R * .9, 0, cx, cy + R * .98, R * .22);
+        dg.addColorStop(0, t.hi);
+        dg.addColorStop(.55, t.mid);
+        dg.addColorStop(1, t.lo);
+        ctx.fillStyle = dg;
         ctx.beginPath();
-        ctx.ellipse(cx, cy + R * .62 + wob, R * .16, R * .26 + wob, 0, 0, TAU());
+        ctx.moveTo(cx - R * .085, cy + R * .74);
+        ctx.bezierCurveTo(cx - R * .13, cy + R * 1.02 + wob, cx + R * .11, cy + R * 1.0 + wob, cx + R * .075, cy + R * .74);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.25)';
+        ctx.fillStyle = 'rgba(255,255,255,.3)';
         ctx.beginPath();
-        ctx.ellipse(cx - R * .04, cy + R * .55, R * .05, R * .09, 0, 0, TAU());
+        ctx.ellipse(cx - R * .03, cy + R * .88, R * .022, R * .05, 0, 0, TAU());
         ctx.fill();
       }
       ctx.restore();
 
-      // 테두리 광
+      // 테두리: 위쪽만 은은한 빛, 아래는 어둡게
       bodyPath(ctx);
-      ctx.strokeStyle = t.rim;
-      ctx.lineWidth = 1.4;
+      var rg = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      rg.addColorStop(0, 'rgba(255,255,255,.55)');
+      rg.addColorStop(.45, 'rgba(255,255,255,.06)');
+      rg.addColorStop(1, 'rgba(0,0,0,.28)');
+      ctx.strokeStyle = rg;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
       // 눌린 곳 그림자
@@ -1422,13 +1455,13 @@
         ctx.stroke();
       });
       // 각인
-      ctx.fillStyle = 'rgba(20,28,38,.45)';
-      ctx.font = '700 ' + Math.round(h * .10) + 'px Pretendard, sans-serif';
+      ctx.fillStyle = 'rgba(20,28,38,.42)';
+      ctx.font = '700 ' + Math.round(h * .072) + 'px Pretendard, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('1MIN  ·  SLIDE', cx, y + h * .20);
-      ctx.font = '600 ' + Math.round(h * .075) + 'px Pretendard, sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,.35)';
-      ctx.fillText('PUSH  ⟷  SNAP', cx, y + h * .86);
+      ctx.fillText('1MIN · SLIDE', cx, y + h * .135);
+      ctx.font = '600 ' + Math.round(h * .062) + 'px Pretendard, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,.32)';
+      ctx.fillText('PUSH  ⟷  SNAP', cx, y + h * .965);
       ctx.restore();
 
       // 노브
@@ -1488,6 +1521,25 @@
       for (var i = 0; i < 3; i++) {
         ctx.save();
         ctx.rotate(i / 3 * TAU());
+
+        // 중심에서 이어지는 금속 팔
+        var ag = ctx.createLinearGradient(0, -r * .1, 0, r * .1);
+        ag.addColorStop(0, '#eef3fa');
+        ag.addColorStop(.42, '#b7c2d0');
+        ag.addColorStop(.6, '#7d8998');
+        ag.addColorStop(1, '#3f4753');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.moveTo(r * .10, -r * .15);
+        ctx.quadraticCurveTo(r * .30, -r * .17, r * .47, -r * .145);
+        ctx.lineTo(r * .47, r * .145);
+        ctx.quadraticCurveTo(r * .30, r * .17, r * .10, r * .15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.30)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
         var bg = ctx.createLinearGradient(-r * .1, 0, r * .86, 0);
         bg.addColorStop(0, '#c9a75c');
         bg.addColorStop(.35, '#f2dea4');
@@ -1526,6 +1578,10 @@
       }
 
       // 중심 베어링
+      ctx.fillStyle = 'rgba(20,26,34,.35)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * .34, 0, TAU());
+      ctx.fill();
       var cg = ctx.createRadialGradient(-r * .05, -r * .06, 0, 0, 0, r * .30);
       cg.addColorStop(0, '#ffffff');
       cg.addColorStop(.35, '#d3dce8');
