@@ -187,3 +187,66 @@
   padding:5px 12px;border-radius:99px;background:rgba(255,214,140,.11);
   border:1px solid rgba(255,214,140,.30);transition:.16s;touch-action:manipulation}
 .melon-strip:active{transform:scale(.97);background:rgba(255,214,140,.22)}
+
+/* ── 🏆 오늘의 휴식 순위 (상단 배지 + 팝업) ───────────────── */
+.stat.stay{display:inline-flex;align-items:center;gap:5px;color:#ffe9b8;
+  border-color:rgba(255,214,140,.46);cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,214,140,.22),rgba(255,214,140,.09));
+  font:inherit;font-size:11px;font-weight:800;letter-spacing:-.1px;
+  padding:5px 10px;border-radius:99px;backdrop-filter:blur(6px);
+  transition:.16s;touch-action:manipulation;white-space:nowrap}
+.stat.stay[hidden]{display:none}
+.stat.stay .rk{color:#fff;font-variant-numeric:tabular-nums}
+.stat.stay.hot{box-shadow:0 0 0 1px rgba(255,214,140,.34),0 0 16px rgba(255,196,80,.32)}
+.stat.stay:active{transform:scale(.96)}
+
+.stay-modal{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  padding:20px 16px;background:rgba(4,8,15,.52);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:opacity .2s ease}
+.stay-modal.open{opacity:1;pointer-events:auto}
+.stay-modal[hidden]{display:none}
+.stay-card{width:100%;max-width:332px;border-radius:20px;padding:14px 14px 12px;
+  background:linear-gradient(180deg,rgba(23,29,46,.99),rgba(10,14,24,.995));
+  border:1px solid rgba(255,214,140,.26);box-shadow:0 22px 56px rgba(0,0,0,.62);
+  transform:translateY(10px) scale(.98);transition:transform .24s cubic-bezier(.3,1,.4,1);
+  color:#eef2fa}
+.stay-modal.open .stay-card{transform:none}
+.stay-head{display:flex;align-items:center;gap:8px}
+.stay-head b{font-size:13.5px;font-weight:800;letter-spacing:-.3px;color:#fff}
+.stay-x{margin-left:auto;width:28px;height:28px;flex:0 0 auto;border-radius:99px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#dfe6f2;
+  font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center}
+.stay-x:active{transform:scale(.94)}
+.stay-me{margin:10px 0 11px;padding:11px 12px;border-radius:14px;text-align:center;
+  background:radial-gradient(120% 140% at 50% 0%,rgba(255,214,140,.20),rgba(255,214,140,.06));
+  border:1px solid rgba(255,214,140,.30)}
+.stay-me-rank{font-size:20px;font-weight:900;letter-spacing:-.6px;color:#fff;
+  text-shadow:0 2px 12px rgba(255,196,80,.35);font-variant-numeric:tabular-nums}
+.stay-me-sub{margin-top:3px;font-size:11px;font-weight:700;color:rgba(255,236,196,.82);
+  font-variant-numeric:tabular-nums}
+.stay-cap{display:flex;align-items:center;gap:6px;padding:0 2px 6px;
+  font-size:10.5px;font-weight:800;letter-spacing:.02em;color:rgba(255,255,255,.55)}
+.stay-cap em{margin-left:auto;font-style:normal;font-size:10px;font-weight:800;color:#bfe9ff;
+  background:rgba(125,211,252,.14);border:1px solid rgba(125,211,252,.28);
+  padding:1px 7px;border-radius:99px;font-variant-numeric:tabular-nums}
+.stay-list{display:flex;flex-direction:column;gap:4px;max-height:224px;overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-width:thin}
+.stay-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;
+  background:rgba(255,255,255,.045);border:1px solid transparent;font-size:12px}
+.stay-row .r{flex:0 0 22px;text-align:center;font-size:12px;font-weight:900;color:rgba(255,255,255,.62);
+  font-variant-numeric:tabular-nums}
+.stay-row .n{flex:1 1 auto;min-width:0;font-weight:800;color:#e9eefa;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stay-row .s{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#bcd2ea;font-variant-numeric:tabular-nums}
+.stay-row.me{background:rgba(255,214,140,.15);border-color:rgba(255,214,140,.42)}
+.stay-row.me .n{color:#fff}
+.stay-row.me .s{color:#ffe9b8}
+.stay-row.p1 .r{color:#ffd76a}.stay-row.p2 .r{color:#dbe6f3}.stay-row.p3 .r{color:#e2a86e}
+.stay-empty{padding:16px 8px;text-align:center;font-size:11px;line-height:1.55;color:rgba(255,255,255,.42)}
+.stay-note{margin:9px 2px 0;font-size:9.5px;line-height:1.5;font-weight:600;color:rgba(255,255,255,.36)}
+.stay-foot{margin-top:11px}
+.stay-ok{width:100%;cursor:pointer;font:inherit;font-size:12.5px;font-weight:800;color:#14200a;
+  background:linear-gradient(180deg,#ffe9a8,#f4c85e);border:0;border-radius:12px;padding:11px;
+  transition:.15s;touch-action:manipulation}
+.stay-ok:active{transform:scale(.985)}
+@media (max-width:359px){.stat.stay{font-size:10.5px;padding:5px 8px}}

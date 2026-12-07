@@ -1097,7 +1097,7 @@ canvas#smoke{z-index:2}
   background:radial-gradient(closest-side,rgba(255,250,224,.55),rgba(255,238,180,.22) 52%,rgba(255,238,180,0) 78%)}
 .app[data-scene="coastal"] .coastal-sun{opacity:1}
 </style>
-<link rel="stylesheet" href="pause-social.css?v=20261207q">
+<link rel="stylesheet" href="pause-social.css?v=20261207r">
 <link rel="stylesheet" href="pause-asmr.css?v=20261207n">
 </head>
 <body>
@@ -1113,6 +1113,7 @@ canvas#smoke{z-index:2}
       <div class="title"><span style="font-size:19px">🌿</span><h1>1분 휴식</h1><span class="proto-tag">1MIN</span></div>
       <div class="stats">
         <div class="stat timer" id="restTimer" title="이 사이트에 머문 시간">⏱️ 00:00</div>
+        <button type="button" class="stat stay" id="stayBadge" hidden title="오늘의 휴식 순위 · 눌러서 TOP 5 보기">🏆 <span class="rk" id="stayBadgeRank">오늘 순위</span></button>
         <div class="stat packstat" id="packStat">📦 남은 개비 10/10</div>
         <div class="stat" id="stat">오늘 0개비 · 0모금</div>
       </div>
@@ -1490,6 +1491,23 @@ canvas#smoke{z-index:2}
   </div>
 </div>
 
+<div class="stay-modal" id="stayModal" role="dialog" aria-modal="true" aria-labelledby="stayTitle" aria-describedby="stayNote" hidden>
+  <div class="stay-card">
+    <div class="stay-head">
+      <b id="stayTitle">🏆 오늘의 휴식 순위</b>
+      <button type="button" class="stay-x" id="stayClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="stay-me">
+      <div class="stay-me-rank" id="stayMeRank">🏆 오늘 1위</div>
+      <div class="stay-me-sub" id="stayMeSub">오늘의 기록을 세는 중…</div>
+    </div>
+    <div class="stay-cap"><span>오늘의 휴식 TOP 5</span><em id="stayTotal">0명</em></div>
+    <div class="stay-list" id="stayList"><div class="stay-empty">아직 오늘 기록이 없어요 · 잠깐만 머물러 보세요</div></div>
+    <p class="stay-note" id="stayNote">오늘(자정 기준) 가장 오래 머문 기록이에요 · 창을 닫았다 다시 와도 오늘 최고 기록은 남아요</p>
+    <div class="stay-foot"><button type="button" class="stay-ok" id="stayOk">확인</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="sound-mixer.js?v=20261207n"></script>
@@ -1497,7 +1515,7 @@ canvas#smoke{z-index:2}
 </script>
 <script src="pause-config.js?v=20261207f"></script>
 <script src="vendor/supabase.js"></script>
-<script src="pause-social.js?v=20261208e"></script>
+<script src="pause-social.js?v=20261208f"></script>
 <script src="pause-asmr.js?v=20261207n"></script>
 </body>
 </html>

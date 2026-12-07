@@ -274,6 +274,7 @@
         p_device: deviceType(),
         p_scene: currentScene()
       }).then(function () {}).catch(function () {});
+      staySync();
     } catch (e) {}
   }
 
@@ -291,6 +292,104 @@
       if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
     });
   }
+
+  /* ── 🏆 오늘의 휴식 순위 (오늘 가장 오래 머문 기록) ───────────
+     · stay_records(오늘/방문자별 최고 초) + stay_upsert_and_rank RPC
+     · 익명 닉네임과 초 단위 기록만 쓰고, 돌려받는 건 순위와 TOP 5뿐 ── */
+  var STAY_START = Date.now();
+  var stayEl = $('stayBadge'), stayRankEl = $('stayBadgeRank');
+  var stayModal = $('stayModal'), stayListEl = $('stayList');
+  var stayMeRank = $('stayMeRank'), stayMeSub = $('stayMeSub'), stayTotalEl = $('stayTotal');
+  var stayData = null, stayBusy = false, stayQueued = false;
+
+  function staySeconds() { return Math.max(0, Math.floor((Date.now() - STAY_START) / 1000)); }
+  function stayFmt(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h > 0) return h + '시간 ' + pad2(m) + '분';
+    if (m > 0) return pad2(m) + '분 ' + pad2(s) + '초';
+    return s + '초';
+  }
+  function stayMedal(i) { return ['🥇', '🥈', '🥉', '④', '⑤'][i] || String(i + 1); }
+
+  function renderStay() {
+    if (!stayData) return;
+    var rank = Number(stayData.my_rank) || 1;
+    var total = Number(stayData.total_players) || 0;
+    if (stayRankEl) stayRankEl.textContent = '오늘 ' + rank + '등';
+    if (stayEl) { stayEl.hidden = false; stayEl.classList.toggle('hot', rank <= 3); }
+    if (stayMeRank) stayMeRank.textContent = '🏆 오늘 ' + rank + '위';
+    if (stayMeSub) stayMeSub.textContent = '총 ' + total + '명 · ' + stayFmt(stayData.my_sec);
+    if (stayTotalEl) stayTotalEl.textContent = total + '명';
+    if (!stayListEl) return;
+    var top = stayData.top5 || [];
+    stayListEl.textContent = '';
+    if (!top.length) {
+      var emp = document.createElement('div');
+      emp.className = 'stay-empty';
+      emp.textContent = '아직 오늘 기록이 없어요 · 잠깐만 머물러 보세요';
+      stayListEl.appendChild(emp);
+      return;
+    }
+    top.forEach(function (t, i) {
+      var row = document.createElement('div');
+      row.className = 'stay-row p' + (i + 1) + (t.me ? ' me' : '');
+      var r = document.createElement('span');
+      r.className = 'r'; r.textContent = stayMedal(i);
+      var n = document.createElement('span');
+      n.className = 'n'; n.textContent = (t.nickname || '익명') + (t.me ? ' (나)' : '');
+      var s = document.createElement('span');
+      s.className = 's'; s.textContent = stayFmt(t.sec);
+      row.appendChild(r); row.appendChild(n); row.appendChild(s);
+      stayListEl.appendChild(row);
+    });
+  }
+
+  function staySync() {
+    if (!client) return;
+    if (stayBusy) { stayQueued = true; return; }
+    stayBusy = true;
+    try {
+      client.rpc('stay_upsert_and_rank', {
+        p_visitor_id: visitorId,
+        p_nickname: nick,
+        p_sec: staySeconds()
+      }).then(function (res) {
+        stayBusy = false;
+        var d = res && res.data;
+        if (d && typeof d === 'object' && d.my_rank != null) { stayData = d; renderStay(); }
+        if (stayQueued) { stayQueued = false; staySync(); }
+      }).catch(function () {
+        stayBusy = false;
+        if (stayQueued) { stayQueued = false; staySync(); }
+      });
+    } catch (e) { stayBusy = false; }
+  }
+
+  function setStayOpen(open) {
+    if (!stayModal) return;
+    if (open) {
+      stayModal.hidden = false;
+      requestAnimationFrame(function () { stayModal.classList.add('open'); });
+      renderStay();
+      staySync();
+    } else {
+      stayModal.classList.remove('open');
+      setTimeout(function () {
+        if (!stayModal.classList.contains('open')) stayModal.hidden = true;
+      }, 240);
+    }
+  }
+
+  if (stayEl) stayEl.addEventListener('click', function () { setStayOpen(true); });
+  if (stayModal) {
+    stayModal.addEventListener('click', function (e) { if (e.target === stayModal) setStayOpen(false); });
+  }
+  if ($('stayClose')) $('stayClose').addEventListener('click', function () { setStayOpen(false); });
+  if ($('stayOk')) $('stayOk').addEventListener('click', function () { setStayOpen(false); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Escape' || e.key === 'Esc') && stayModal && !stayModal.hidden) setStayOpen(false);
+  });
 
   /* ── 연결 ── */
   function setCount(n) {
@@ -683,6 +782,7 @@
     saveRaw('pause_nick_confirmed', '1');
     nickConfirmed = true;
     if (nickInput) nickInput.value = v;
+    staySync();
     renderMe();
     hideGate();
     trackPresence();
@@ -1088,6 +1188,10 @@
     roomMessages: function (k) {
       return (buffers[k || roomKey()] || []).map(function (p) { return (p.nick || '익명') + ': ' + p.text; });
     },
+    stay: function () { return stayData; },
+    staySync: staySync,
+    stayOpen: setStayOpen,
+    staySeconds: staySeconds,
     openFeedback: openFeedback,
     closeFeedback: closeFeedback,
     category: function () { return feedbackCategory; },
