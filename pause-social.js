@@ -108,6 +108,7 @@
   var nickInput = $('chatNick'), textInput = $('chatInput'), sendBtn = $('chatSend');
   var cpOnline = $('cpOnline'), chatOffBtn = $('chatOff');
   var cpRooms = $('cpRooms'), cpSecRow = $('cpSecRow');
+  var cpTip = $('cpTip'), cpTipX = $('cpTipX');
   var cpCreate = $('cpCreate'), cpJoinBtn = $('cpJoin');
   var cpJoinForm = $('cpJoinForm'), cpJoinInput = $('cpJoinCode'), cpJoinCancel = $('cpJoinCancel');
   var cpSecretBar = $('cpSecretBar'), cpNote = $('cpNote');
@@ -613,6 +614,7 @@
 
     setRoomParam(isSecret() ? curRoom.code : null);
     applyRoomUI();
+    showTip();
     trackPresence();
     paintLog();
     addSystem(enterText(prev));
@@ -740,6 +742,10 @@
   });
 
   /* ── 방 선택 ── */
+  function showTip() { if (cpTip) cpTip.hidden = false; }
+  function hideTip() { if (cpTip) cpTip.hidden = true; }
+  if (cpTipX) cpTipX.addEventListener('click', hideTip);
+
   if (cpRooms) cpRooms.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('.cp-room') : null;
     if (!b) return;
@@ -928,6 +934,7 @@
   applyRoomUI();
   updateEmpty();
   renderMe();
+  showTip();
 
   initBackend();
   setCount(0);
