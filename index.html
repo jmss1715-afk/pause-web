@@ -1082,7 +1082,7 @@ canvas#smoke{z-index:2}
 .cart-brand em{font-style:normal}
 .cart-now{margin-top:9px;text-align:center;font-size:11px;font-weight:800;color:#dbe3f4;opacity:.9}
 </style>
-<link rel="stylesheet" href="pause-social.css?v=20261207f">
+<link rel="stylesheet" href="pause-social.css?v=20261207h">
 </head>
 <body>
 <div class="app" id="app" data-scene="snow">
@@ -1123,7 +1123,7 @@ canvas#smoke{z-index:2}
     <div class="socialbar" id="socialBar">
       <div class="sb-live wait" id="sbLive" title="지금 이 화면을 함께 보고 있는 사람 수"><i></i><span id="onlineCount">접속 확인 중</span></div>
       <div class="sb-acts">
-        <button class="sb-btn" id="chatToggle" type="button" aria-expanded="false" aria-controls="chatPanel" title="실시간 전체 채팅 켜기/끄기">💬 <span class="lbl">채팅</span></button>
+        <button class="sb-btn" id="chatToggle" type="button" aria-expanded="false" aria-controls="chatPanel" title="실시간 채팅 · 팀별 방 켜기/끄기">💬 <span class="lbl">채팅</span></button>
         <button class="sb-btn" id="fbOpen" type="button" title="요청·불만 건의함 열기">📮 <span class="lbl">건의함</span></button>
       </div>
     </div>
@@ -1374,12 +1374,28 @@ canvas#smoke{z-index:2}
 </div>
 
 
-<section class="chat-panel" id="chatPanel" aria-label="실시간 전체 채팅">
+<section class="chat-panel" id="chatPanel" aria-label="실시간 쉼터 채팅 · 팀별 방과 비밀방">
   <div class="cp-head">
     <b>💬 쉼터 채팅</b>
     <span class="cp-online" id="cpOnline">🟢 0명</span>
     <button class="cp-x" id="chatHide" type="button" title="채팅 접기" aria-label="채팅 접기">✕</button>
   </div>
+  <div class="cp-rooms" id="cpRooms" role="tablist" aria-label="채팅방 선택"></div>
+  <div class="cp-sec" id="cpSecRow">
+    <button type="button" id="cpCreate">🔒 비밀방 만들기</button>
+    <button type="button" id="cpJoin">🔑 코드로 입장</button>
+  </div>
+  <form class="cp-join" id="cpJoinForm" autocomplete="off" hidden>
+    <input id="cpJoinCode" maxlength="8" aria-label="비밀방 코드" placeholder="방 코드 (예: X7K9M2)" inputmode="latin" autocapitalize="characters">
+    <button type="submit">입장</button>
+    <button type="button" id="cpJoinCancel" class="ghost">취소</button>
+  </form>
+  <div class="cp-secret" id="cpSecretBar" hidden>
+    <span class="cp-badge">🔒 <b id="cpCode">------</b><span class="cp-members" id="cpMembers">👥 1명</span></span>
+    <button type="button" class="cp-mini" id="cpCopy">🔗 초대 링크 복사</button>
+    <button type="button" class="cp-mini ghost" id="cpLeave">나가기</button>
+  </div>
+  <div class="cp-note" id="cpNote" hidden>🔒 초대 코드/링크로만 입장 · 모두 나가면 방이 닫힙니다</div>
   <div class="cp-log" id="chatLog" role="log" aria-live="polite">
     <div class="cp-empty" id="chatEmpty">같은 화면을 보러 온 사람들과 가볍게 한마디.<br>닉네임은 자동으로 정해지고 바꿀 수 있어요.</div>
   </div>
@@ -1419,6 +1435,6 @@ canvas#smoke{z-index:2}
 </script>
 <script src="pause-config.js?v=20261207f"></script>
 <script src="vendor/supabase.js"></script>
-<script src="pause-social.js?v=20261207g"></script>
+<script src="pause-social.js?v=20261207h"></script>
 </body>
 </html>

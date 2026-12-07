@@ -1,7 +1,10 @@
 /* ─────────────────────────────────────────────────────────────
    한모금 쉼표 · PAUSE — 실시간 쉼터
-   · 동접자(Presence)  · 전체 채팅(Broadcast, ON/OFF)  · 건의함(DB)
-   · 메로나 값 버튼(오픈채팅 익명 송금)
+   · 동접자(Presence)  · 팀별 고정방 10개  · 친구 초대 비밀방
+   · 건의함(DB)       · 메로나 값 버튼(오픈채팅 익명 송금)
+   방은 Supabase Realtime Broadcast(대화) + Presence(인원)로 움직입니다.
+   보낸 대화는 운영자만 읽는 기록(chat_messages, anon은 INSERT만)에 함께 남고,
+   방문자 화면에는 지금 보고 있는 방의 대화만 보입니다.
    본체(index.html) 스크립트와 분리되어 있어 서로 간섭하지 않습니다.
    ───────────────────────────────────────────────────────────── */
 (function () {
@@ -19,6 +22,7 @@
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function clock(ts) { var d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   var toastTimer = null;
   function toast(msg) {
@@ -27,7 +31,7 @@
     t.textContent = msg;
     t.className = 'toast show';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.className = 'toast'; }, 2300);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, 2600);
   }
 
   /* ── 방문자 신원 (탭마다 고유) ── */
@@ -98,6 +102,11 @@
   var logEl = $('chatLog'), emptyEl = $('chatEmpty'), formEl = $('chatForm');
   var nickInput = $('chatNick'), textInput = $('chatInput'), sendBtn = $('chatSend');
   var cpOnline = $('cpOnline'), chatOffBtn = $('chatOff');
+  var cpRooms = $('cpRooms'), cpSecRow = $('cpSecRow');
+  var cpCreate = $('cpCreate'), cpJoinBtn = $('cpJoin');
+  var cpJoinForm = $('cpJoinForm'), cpJoinInput = $('cpJoinCode'), cpJoinCancel = $('cpJoinCancel');
+  var cpSecretBar = $('cpSecretBar'), cpNote = $('cpNote');
+  var cpCode = $('cpCode'), cpMembers = $('cpMembers'), cpCopy = $('cpCopy'), cpLeave = $('cpLeave');
   var fbOpenBtn = $('fbOpen'), fbSheet = $('fbSheet'), fbCloseBtn = $('fbClose');
   var fbForm = $('fbForm'), fbCatWrap = $('fbCats'), fbNick = $('fbNick');
   var fbContent = $('fbContent'), fbCount = $('fbCount'), fbSend = $('fbSend');
@@ -115,13 +124,119 @@
     }, true);
   });
 
+  /* ── 팀별 고정방 10개 ── */
+  var ROOMS = [
+    { id: 'global', e: '💬', n: '전체대화' },
+    { id: 'design', e: '🎨', n: '디자인팀' },
+    { id: 'pr',     e: '📣', n: '홍보팀' },
+    { id: 'sales',  e: '💼', n: '영업팀' },
+    { id: 'it',     e: '💻', n: 'IT·개발팀' },
+    { id: 'plan',   e: '📋', n: '기획·마케팅팀' },
+    { id: 'hr',     e: '🧾', n: '인사·총무팀' },
+    { id: 'night',  e: '🌙', n: '야근·퇴근러방' },
+    { id: 'study',  e: '📚', n: '취준·공부방' },
+    { id: 'talk',   e: '🔥', n: '고민상담방' }
+  ];
+  var ROOM_BY_ID = {};
+  ROOMS.forEach(function (r) { ROOM_BY_ID[r.id] = r; });
+
+  var CODE_AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // 헷갈리는 0·O·1·I 제외
+
   /* ── 상태 ── */
   var client = null;
-  var presenceCh = null, chatCh = null;
+  var presenceCh = null, roomCh = null;
   var online = 0, chatOn = read('chat', '1') !== '0';
   var lastSent = 0, lastText = '';
-  var seen = {};               // 메시지 중복 방지
+  var seen = {}, seenCount = 0;   // 메시지 중복 방지
+  var buffers = {};               // 방키 -> 최근 대화(메모리, 그 방에 있는 동안만)
+  var roomCounts = {};            // 로비 Presence로 집계한 방별 인원
+  var memberCount = 0;            // 지금 있는 방(비밀방)의 인원
+  var secretJoinedAt = 0;
   var feedbackCategory = '요청';
+
+  var curRoom = { kind: 'fixed', id: 'global' };
+  var lastFixed = 'global';
+
+  function roomKey(r) {
+    r = r || curRoom;
+    return r.kind === 'secret' ? 'secret:' + r.code : 'fixed:' + r.id;
+  }
+  function channelName(r) {
+    r = r || curRoom;
+    return r.kind === 'secret' ? 'pause-secret-' + r.code : 'pause-room-' + r.id;
+  }
+  function roomMask(r) {
+    r = r || curRoom;
+    return r.kind === 'secret' ? 'secret' : r.id;   // 로비에 비밀방 코드는 절대 싣지 않음
+  }
+  function roomLabel(r) {
+    r = r || curRoom;
+    if (r.kind === 'secret') return '🔒 비밀방 ' + r.code;
+    var x = ROOM_BY_ID[r.id] || ROOM_BY_ID.global;
+    return x.e + ' ' + x.n;
+  }
+  function roomIdForDb(r) {
+    r = r || curRoom;
+    return r.kind === 'secret' ? 'secret:' + r.code : r.id;
+  }
+  function isSecret() { return curRoom.kind === 'secret'; }
+
+  function genCode() {
+    var out = '', i, n = CODE_AL.length, rnd = null;
+    try { rnd = new Uint32Array(6); crypto.getRandomValues(rnd); } catch (e) { rnd = null; }
+    for (i = 0; i < 6; i++) out += CODE_AL[(rnd ? rnd[i] : Math.floor(Math.random() * 4294967296)) % n];
+    return out;
+  }
+  function normCode(s) {
+    return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function validCode(s) { return /^[A-Z0-9]{4,8}$/.test(s); }
+  function urlRoomCode() {
+    try {
+      var p = normCode(new URLSearchParams(location.search).get('room') || '');
+      return validCode(p) ? p : '';
+    } catch (e) { return ''; }
+  }
+  function inviteLink(code) {
+    return location.origin + location.pathname + '?room=' + encodeURIComponent(code);
+  }
+  function setRoomParam(code) {
+    try {
+      var u = new URL(location.href);
+      if (code) u.searchParams.set('room', code); else u.searchParams.delete('room');
+      var q = u.searchParams.toString();
+      history.replaceState(null, '', u.pathname + (q ? '?' + q : '') + u.hash);
+    } catch (e) {}
+  }
+
+  /* ── 복사 (초대 링크 원클릭) ── */
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { resolve(true); }, function () { resolve(fallbackCopy(text)); });
+          return;
+        }
+      } catch (e) {}
+      resolve(fallbackCopy(text));
+    });
+  }
 
   /* ── 방문 기록 · 실시간 세션 하트비트 (실패해도 화면엔 영향 없음) ── */
   var hbTimer = null;
@@ -196,48 +311,126 @@
     logVisit();
     startHeartbeat();
     joinPresence();
-    if (chatOn) openChatChannel();
+    if (chatOn) openRoomChannel();
   }
 
+  /* ── 글로벌 로비 Presence : 사이트 전체 동접 + 방별 인원 ── */
   function joinPresence() {
     if (!client || presenceCh) return;
     presenceCh = client.channel('pause-lobby-presence', { config: { presence: { key: myId } } });
-    presenceCh.on('presence', { event: 'sync' }, function () {
-      var st = presenceCh.presenceState(), n = 0, k;
-      for (k in st) if (Object.prototype.hasOwnProperty.call(st, k)) n += st[k].length;
-      setCount(n);
-    });
+    presenceCh.on('presence', { event: 'sync' }, function () { onLobbyPresence(); });
     presenceCh.on('presence', { event: 'join' }, function (res) {
-      if (!res || !res.newPresences) return;
+      if (!res || !res.newPresences || isSecret()) return;
       res.newPresences.forEach(function (p) {
-        if (p && p.nick && p.nick !== nick && p.key !== myId) addSystem(p.nick + ' 님이 들어왔어요');
+        if (p && p.key !== myId && p.room === curRoom.id && p.nick && p.nick !== nick) {
+          addSystem(p.nick + ' 님이 들어왔어요');
+        }
       });
     });
     presenceCh.subscribe(function (st) {
       if (st === 'SUBSCRIBED') {
         status('', '');
-        presenceCh.track({ nick: nick, at: Date.now() });
+        trackPresence();
       } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') {
         status('off', '연결 끊김 · 다시 연결 중');
       }
     });
   }
 
-  function openChatChannel() {
-    if (!client || chatCh) return;
-    chatCh = client.channel('pause-lobby-chat', { config: { broadcast: { self: true } } });
-    chatCh.on('broadcast', { event: 'msg' }, function (res) {
-      if (res && res.payload) renderMsg(res.payload);
-    });
-    chatCh.subscribe();
+  function trackPresence() {
+    if (!presenceCh) return;
+    try { presenceCh.track({ nick: nick, room: roomMask(), at: Date.now() }); } catch (e) {}
   }
-  function closeChatChannel() {
-    if (chatCh && client) { try { client.removeChannel(chatCh); } catch (e) {} }
-    chatCh = null;
+
+  function onLobbyPresence() {
+    if (!presenceCh) return;
+    var st = presenceCh.presenceState(), total = 0, counts = {}, key, arr, i, rm;
+    ROOMS.forEach(function (r) { counts[r.id] = 0; });
+    for (key in st) {
+      if (!has(st, key)) continue;
+      arr = st[key];
+      for (i = 0; i < arr.length; i++) {
+        total++;
+        rm = arr[i] && arr[i].room;
+        if (rm && has(counts, rm)) counts[rm]++;
+      }
+    }
+    roomCounts = counts;
+    setCount(total);
+    paintCounts();
+  }
+
+  function paintCounts() {
+    if (!cpRooms) return;
+    Array.prototype.forEach.call(cpRooms.querySelectorAll('.cp-room'), function (b) {
+      var c = b.querySelector('.c');
+      if (!c) return;
+      var n = roomCounts[b.getAttribute('data-room')] || 0;
+      c.textContent = n + '명';
+      c.classList.toggle('zero', n === 0);
+    });
+  }
+
+  /* ── 방 Broadcast 채널 ── */
+  function openRoomChannel() {
+    if (!client || roomCh) return;
+    var key = roomKey(), name = channelName();
+    var ch = client.channel(name, { config: { broadcast: { self: false }, presence: { key: myId } } });
+    roomCh = ch;
+    ch.on('broadcast', { event: 'msg' }, function (res) {
+      if (res && res.payload) renderMsg(res.payload, key);
+    });
+    ch.on('presence', { event: 'join' }, function (res) {
+      if (ch !== roomCh || !isSecret() || !res || !res.newPresences) return;
+      res.newPresences.forEach(function (p) {
+        if (p && p.key !== myId && p.nick) addSystem(p.nick + ' 님이 들어왔어요');
+      });
+    });
+    ch.on('presence', { event: 'sync' }, function () {
+      if (ch === roomCh) onRoomPresence(false);
+    });
+    ch.on('presence', { event: 'leave' }, function () {
+      if (ch === roomCh) onRoomPresence(true);
+    });
+    ch.subscribe(function (st) {
+      if (ch !== roomCh) return;
+      if (st === 'SUBSCRIBED') {
+        try { ch.track({ nick: nick, at: Date.now() }); } catch (e) {}
+      }
+    });
+  }
+
+  function closeRoomChannel() {
+    var ch = roomCh;
+    roomCh = null;
+    if (ch && client) { try { client.removeChannel(ch); } catch (e) {} }
+  }
+
+  function onRoomPresence(fromLeave) {
+    if (!roomCh || !isSecret()) return;
+    var st = roomCh.presenceState(), n = 0, k;
+    for (k in st) if (has(st, k)) n += st[k].length;
+    memberCount = n;
+    if (cpMembers) cpMembers.textContent = '👥 ' + (n || 1) + '명';
+    if (n === 0) {
+      // 내 접속까지 끊겨 아무도 없는 방이 됐다 = 방이 닫힘
+      if (secretJoinedAt && Date.now() - secretJoinedAt > 7000) {
+        toast('🔒 연결이 끊겨 비밀방이 닫혔어요');
+        switchRoom({ kind: 'fixed', id: lastFixed });
+      }
+      return;
+    }
+    if (fromLeave && n === 1) addSystem('모두 나갔어요 · 이 방은 이제 나 혼자예요. 나가면 방이 닫힙니다');
   }
 
   /* ── 채팅 렌더 ── */
   function scrollBottom() { if (logEl) logEl.scrollTop = logEl.scrollHeight; }
+
+  function updateEmpty() {
+    if (!emptyEl || !logEl) return;
+    var n = logEl.querySelectorAll('.cp-msg').length;
+    emptyEl.style.display = n ? 'none' : '';
+  }
 
   function addSystem(text) {
     if (!logEl) return;
@@ -246,17 +439,12 @@
     d.textContent = text;
     logEl.appendChild(d);
     trimLog();
+    updateEmpty();
     scrollBottom();
   }
 
-  function renderMsg(p) {
-    if (!p || !p.text) return;
-    var key = String(p.id || '') + '|' + String(p.ts || '');
-    if (seen[key]) return;
-    seen[key] = 1;
-
-    if (emptyEl && emptyEl.parentNode) emptyEl.parentNode.removeChild(emptyEl);
-
+  function appendMsg(p) {
+    if (!logEl) return;
     var mine = p.id === myId;
     var d = document.createElement('div');
     d.className = 'cp-msg' + (mine ? ' me' : '');
@@ -264,9 +452,11 @@
     var who = document.createElement('span');
     who.className = 'who';
     who.textContent = (p.nick || '익명');
+
     var txt = document.createElement('span');
     txt.className = 'txt';
-    txt.textContent = String(p.text);
+    txt.textContent = String(p.text).slice(0, 300);
+
     var tm = document.createElement('span');
     tm.className = 'tm';
     tm.textContent = p.ts ? clock(p.ts) : '';
@@ -276,6 +466,35 @@
     d.appendChild(tm);
     logEl.appendChild(d);
     trimLog();
+  }
+
+  function renderMsg(p, key) {
+    if (!p || !p.text) return;
+    key = key || roomKey();
+    var k = key + '|' + String(p.id || '') + '|' + String(p.ts || '') + '|' + String(p.text).slice(0, 24);
+    if (seen[k]) return;
+    if (seenCount > 800) { seen = {}; seenCount = 0; }
+    seen[k] = 1;
+    seenCount++;
+
+    var buf = buffers[key] || (buffers[key] = []);
+    buf.push({ id: p.id, nick: p.nick, text: String(p.text).slice(0, 300), ts: p.ts });
+    if (buf.length > 80) buf.shift();
+
+    if (key !== roomKey()) return;   // 다른 방 채널에서 온 메시지는 그 방 버퍼에만
+    if (emptyEl) emptyEl.style.display = 'none';
+    appendMsg(p);
+    scrollBottom();
+  }
+
+  function paintLog() {
+    if (!logEl) return;
+    Array.prototype.forEach.call(logEl.querySelectorAll('.cp-msg'), function (el) {
+      el.parentNode.removeChild(el);
+    });
+    var buf = buffers[roomKey()] || [];
+    buf.forEach(function (p) { appendMsg(p); });
+    updateEmpty();
     scrollBottom();
   }
 
@@ -297,6 +516,110 @@
     return false;
   }
 
+  /* ── 방 UI ── */
+  function renderRooms() {
+    if (!cpRooms) return;
+    var h = '';
+    ROOMS.forEach(function (r) {
+      h += '<button class="cp-room' + (r.id === 'global' ? ' on' : '') + '" type="button" role="tab" ' +
+        'data-room="' + r.id + '" aria-selected="' + (r.id === 'global' ? 'true' : 'false') + '">' +
+        '<span class="e">' + r.e + '</span><span class="n">' + r.n + '</span>' +
+        '<span class="c zero">0명</span></button>';
+    });
+    cpRooms.innerHTML = h;
+    paintCounts();
+  }
+
+  function applyRoomUI() {
+    var secret = isSecret();
+    if (cpRooms) {
+      Array.prototype.forEach.call(cpRooms.querySelectorAll('.cp-room'), function (b) {
+        var on = !secret && b.getAttribute('data-room') === curRoom.id;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    if (cpSecRow) cpSecRow.hidden = secret;
+    if (cpJoinForm) cpJoinForm.hidden = true;
+    if (cpSecretBar) cpSecretBar.hidden = !secret;
+    if (cpNote) cpNote.hidden = !secret;
+    if (secret) {
+      if (cpCode) cpCode.textContent = curRoom.code;
+      if (cpMembers) cpMembers.textContent = '👥 ' + (memberCount || 1) + '명';
+    }
+    if (emptyEl) {
+      emptyEl.innerHTML = secret
+        ? '🔒 비밀방이에요. 초대 코드나 링크를 받은 사람만 들어올 수 있어요.<br>첫 말을 건네 보세요.'
+        : '같은 화면을 보러 온 사람들과 가볍게 한마디.<br>위 방 칩으로 팀방을 골라 들어갈 수 있어요.';
+    }
+    chatBtn.title = secret
+      ? '실시간 채팅 · 🔒 비밀방 ' + curRoom.code + ' (켜기/끄기)'
+      : '실시간 채팅 · 팀별 방 켜기/끄기';
+  }
+
+  /* ── 방 이동 ── */
+  function enterText(prev) {
+    if (isSecret()) return '🔒 비밀방 ' + curRoom.code + '에 들어왔어요 · 코드를 아는 사람만 들어올 수 있어요';
+    var r = ROOM_BY_ID[curRoom.id] || ROOM_BY_ID.global;
+    if (prev && prev.kind === 'secret') return '🔒 비밀방에서 나왔어요 · ' + r.e + ' ' + r.n + ' 방이에요';
+    if (curRoom.id === 'global') return '쉼터 채팅에 오신 걸 환영해요. 위 방 칩으로 팀방을 골라 들어갈 수 있어요.';
+    return r.e + ' ' + r.n + ' 방에 들어왔어요';
+  }
+
+  function switchRoom(next, opts) {
+    opts = opts || {};
+    if (!next) return;
+    var prev = curRoom;
+    if (prev.kind === next.kind && (next.kind === 'secret' ? prev.code === next.code : prev.id === next.id)) {
+      if (opts.openPanel) setPanel(true);
+      return;
+    }
+
+    closeRoomChannel();
+    memberCount = 0;
+
+    if (prev.kind === 'secret') {
+      // 비밀방을 떠나면 그 방 대화는 메모리에서도 지운다
+      delete buffers[roomKey(prev)];
+      secretJoinedAt = 0;
+    }
+
+    curRoom = next.kind === 'secret' ? { kind: 'secret', code: next.code } : { kind: 'fixed', id: next.id };
+    if (!isSecret()) { lastFixed = curRoom.id; save('room', curRoom.id); }
+    if (isSecret()) secretJoinedAt = Date.now();
+
+    setRoomParam(isSecret() ? curRoom.code : null);
+    applyRoomUI();
+    trackPresence();
+    paintLog();
+    addSystem(enterText(prev));
+    if (chatOn) openRoomChannel();
+    if (opts.openPanel) setPanel(true);
+  }
+
+  /* ── 비밀방 ── */
+  function createSecret() {
+    var code = genCode();
+    switchRoom({ kind: 'secret', code: code });
+    toast('🔒 비밀방 ' + code + ' 를 만들었어요');
+    addSystem('위 🔗 초대 링크 복사 를 누르면 이 방으로 바로 들어오는 링크가 복사돼요');
+  }
+
+  function joinSecret(raw) {
+    var code = normCode(raw);
+    if (!validCode(code)) { toast('코드는 영문·숫자 4~8자예요 (예: X7K9M2)'); return; }
+    switchRoom({ kind: 'secret', code: code });
+    toast('🔒 비밀방 ' + code + ' 에 들어왔어요');
+  }
+
+  function leaveSecret(quiet) {
+    if (!isSecret()) return;
+    var code = curRoom.code;
+    var last = memberCount <= 1;
+    switchRoom({ kind: 'fixed', id: lastFixed });
+    if (!quiet) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
+  }
+
   /* ── 패널 열고 닫기 ── */
   function setPanel(open) {
     panel.classList.toggle('open', open);
@@ -304,15 +627,61 @@
     chatBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     chatOn = open;
     save('chat', open ? '1' : '0');
-    if (open) { openChatChannel(); requestAnimationFrame(scrollBottom); }
-    else closeChatChannel();
+    if (open) {
+      openRoomChannel();
+      requestAnimationFrame(scrollBottom);
+    } else {
+      var wasSecret = isSecret();
+      closeRoomChannel();
+      if (wasSecret) leaveSecret(true);   // 채팅을 닫으면 비밀방에서 나간다
+    }
   }
+
   chatBtn.addEventListener('click', function () { setPanel(!panel.classList.contains('open')); });
-  if (chatX) chatX.addEventListener('click', function () { setPanel(false); });
-  if (chatOffBtn) chatOffBtn.addEventListener('click', function () {
+  if (chatX) chatX.addEventListener('click', function () {
+    var wasSecret = isSecret(), code = curRoom.code, last = memberCount <= 1;
     setPanel(false);
-    toast('채팅을 껐어요. 위 💬 버튼으로 다시 켤 수 있어요.');
+    if (wasSecret) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
   });
+  if (chatOffBtn) chatOffBtn.addEventListener('click', function () {
+    var wasSecret = isSecret(), code = curRoom.code, last = memberCount <= 1;
+    setPanel(false);
+    if (wasSecret) toast('🔒 비밀방 ' + code + '에서 나왔어요' + (last ? ' · 마지막이라 방이 닫혔어요' : ''));
+    else toast('채팅을 껐어요. 위 💬 버튼으로 다시 켤 수 있어요.');
+  });
+
+  /* ── 방 선택 ── */
+  if (cpRooms) cpRooms.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.cp-room') : null;
+    if (!b) return;
+    switchRoom({ kind: 'fixed', id: b.getAttribute('data-room') });
+  });
+
+  if (cpCreate) cpCreate.addEventListener('click', function () { createSecret(); });
+
+  if (cpJoinBtn) cpJoinBtn.addEventListener('click', function () {
+    if (!cpJoinForm) return;
+    var show = cpJoinForm.hidden;
+    cpJoinForm.hidden = !show;
+    if (show && cpJoinInput) { cpJoinInput.value = ''; try { cpJoinInput.focus(); } catch (e) {} }
+  });
+  if (cpJoinCancel) cpJoinCancel.addEventListener('click', function () { if (cpJoinForm) cpJoinForm.hidden = true; });
+  if (cpJoinForm) cpJoinForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    joinSecret(cpJoinInput ? cpJoinInput.value : '');
+    cpJoinForm.hidden = true;
+  });
+
+  if (cpCopy) cpCopy.addEventListener('click', function () {
+    if (!isSecret()) return;
+    var link = inviteLink(curRoom.code);
+    copyText(link).then(function (ok) {
+      if (ok) toast('🔗 초대 링크를 복사했어요 · 붙여넣기만 하면 돼요');
+      else { toast('복사가 막혔어요 · 아래 링크를 눌러 복사해 주세요'); addSystem('초대 링크: ' + link); }
+    });
+  });
+
+  if (cpLeave) cpLeave.addEventListener('click', function () { leaveSecret(false); });
 
   /* ── 닉네임 ── */
   if (nickInput) {
@@ -320,10 +689,25 @@
     nickInput.addEventListener('change', function () {
       var v = trimNick(nickInput.value) || randomNick();
       nick = v; nickInput.value = v; save('nick', v);
-      if (presenceCh) { try { presenceCh.track({ nick: nick, at: Date.now() }); } catch (e) {} }
+      trackPresence();
+      if (roomCh) { try { roomCh.track({ nick: nick, at: Date.now() }); } catch (e) {} }
       addSystem('닉네임이 "' + v + '"(으)로 바뀌었어요');
     });
     nickInput.addEventListener('blur', function () { if (!trimNick(nickInput.value)) nickInput.value = nick; });
+  }
+
+  /* ── 대화 기록 저장 (운영자만 읽음 · anon은 INSERT만) ── */
+  function storeMessage(p) {
+    if (!client) return;
+    try {
+      client.from('chat_messages').insert([{
+        room_id: roomIdForDb().slice(0, 40),
+        room_label: roomLabel().slice(0, 60),
+        is_secret: isSecret(),
+        nickname: String(p.nick || '익명').slice(0, 20),
+        content: String(p.text || '').slice(0, 240)
+      }]).then(function () {}).catch(function () {});
+    } catch (e) {}
   }
 
   /* ── 메시지 보내기 ── */
@@ -341,15 +725,16 @@
     lastText = text;
     var payload = { id: myId, nick: nick, text: text, ts: Date.now() };
 
-    if (chatCh) {
-      chatCh.send({ type: 'broadcast', event: 'msg', payload: payload }).then(function (res) {
+    if (roomCh) {
+      roomCh.send({ type: 'broadcast', event: 'msg', payload: payload }).then(function (res) {
         if (res && res !== 'ok' && res.error) toast('전송이 잠시 막혔어요. 다시 시도해 주세요.');
       });
     } else if (!HAS_BACKEND) {
       toast('지금은 실시간 연결 전이라 내 화면에만 보여요');
     }
     // 내 메시지는 항상 내 화면에 먼저 표시 (서버 에코가 없거나 늦어도 보이게)
-    renderMsg(payload);
+    renderMsg(payload, roomKey());
+    storeMessage(payload);
     textInput.value = '';
     textInput.focus();
   });
@@ -432,13 +817,31 @@
   });
 
   /* ── 시작 ── */
+  var startCode = urlRoomCode();
+  var savedRoom = read('room', 'global');
+  if (!ROOM_BY_ID[savedRoom]) savedRoom = 'global';
+  if (startCode) {
+    curRoom = { kind: 'secret', code: startCode };
+    lastFixed = savedRoom;
+    secretJoinedAt = Date.now();
+    chatOn = true;
+    save('chat', '1');
+    setRoomParam(startCode);
+  } else {
+    curRoom = { kind: 'fixed', id: savedRoom };
+    lastFixed = savedRoom;
+  }
+
+  renderRooms();
+  applyRoomUI();
+  updateEmpty();
+
   initBackend();
   setCount(0);
-  if (chatOn) {
-    // 이전에 켜 둔 상태면 패널을 바로 펼치지 않고, 채팅 채널만 조용히 연결
-    openChatChannel();
+  addSystem(enterText(null));
+  if (startCode) {
+    requestAnimationFrame(function () { setPanel(true); });
   }
-  addSystem('쉼터 채팅에 오신 걸 환영해요. 닉네임은 바꿀 수 있어요.');
 
   // 테스트/디버그용 (읽기 전용)
   window.__pauseSocial = {
@@ -446,8 +849,22 @@
     online: function () { return online; },
     nick: function () { return nick; },
     panelOpen: function () { return panel.classList.contains('open'); },
-    chatConnected: function () { return !!chatCh; },
+    chatConnected: function () { return !!roomCh; },
+    room: function () { return roomKey(); },
+    rooms: function () {
+      return ROOMS.map(function (r) { return { id: r.id, label: r.e + ' ' + r.n, count: roomCounts[r.id] || 0 }; });
+    },
+    counts: function () { return roomCounts; },
+    members: function () { return memberCount; },
+    secretCode: function () { return isSecret() ? curRoom.code : ''; },
     setPanel: setPanel,
+    switchRoom: function (id) { switchRoom({ kind: 'fixed', id: id }); },
+    createSecret: createSecret,
+    joinSecret: joinSecret,
+    copyInvite: function () { if (cpCopy) cpCopy.click(); },
+    roomMessages: function (k) {
+      return (buffers[k || roomKey()] || []).map(function (p) { return (p.nick || '익명') + ': ' + p.text; });
+    },
     openFeedback: openFeedback,
     closeFeedback: closeFeedback,
     category: function () { return feedbackCategory; },
