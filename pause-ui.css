@@ -103,3 +103,4 @@ body[data-room="asmr"] #flavors{display:none}
 .bar .sound-ctl{flex-direction:row;align-items:stretch;position:static}
 .bar .sound-ctl #soundBtn{flex-direction:row}
 #smokeActs{flex:1 1 0}
+.bar .act{flex-direction:row}

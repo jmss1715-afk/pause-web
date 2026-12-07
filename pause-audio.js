@@ -15,7 +15,7 @@
   if (!proto || !proto.play) return;
 
   var ctx = null, master = null;
-  var buffers = {}, loading = {}, order = [], MAX_BUF = 16;
+  var buffers = {}, loading = {}, order = [], MAX_BUF = 72;
   var live = [];
 
   function ensure() {
