@@ -7,6 +7,10 @@
 (function () {
   'use strict';
 
+  window.addEventListener('error', function (e) {
+    try { window.__pauseErr = String(e.message || '') + ' @' + (e.lineno || 0) + ':' + (e.colno || 0); } catch (x) {}
+  });
+
   var CFG = window.PAUSE_CONFIG || {};
   var HAS_BACKEND = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
 
