@@ -328,11 +328,7 @@
     presenceCh.on('presence', { event: 'sync' }, function () { onLobbyPresence(); });
     presenceCh.on('presence', { event: 'join' }, function (res) {
       if (!res || !res.newPresences || isSecret()) return;
-      res.newPresences.forEach(function (p) {
-        if (p && p.key !== myId && p.room === curRoom.id && p.nick && p.nick !== nick) {
-          addSystem(p.nick + ' 님이 들어왔어요');
-        }
-      });
+      noteJoin(res.newPresences, true);
     });
     presenceCh.subscribe(function (st) {
       if (st === 'SUBSCRIBED') {
@@ -346,7 +342,22 @@
 
   function trackPresence() {
     if (!presenceCh) return;
-    try { presenceCh.track({ nick: nick, room: roomMask(), at: Date.now() }); } catch (e) {}
+    try { presenceCh.track({ id: myId, nick: nick, room: roomMask(), at: Date.now() }); } catch (e) {}
+  }
+
+  /* 입장 알림은 사람마다 한 번만 (presence join이 여러 번 와도 중복 없음) */
+  var joinSeen = {};
+  function noteJoin(list, sameRoomOnly) {
+    if (!list) return;
+    list.forEach(function (p) {
+      if (!p || !p.nick) return;
+      if (p.id && p.id === myId) return;
+      if (sameRoomOnly && p.room !== curRoom.id) return;
+      var k = roomKey() + '|' + (p.id || p.nick);
+      if (joinSeen[k]) return;
+      joinSeen[k] = 1;
+      addSystem(p.nick + ' 님이 들어왔어요');
+    });
   }
 
   function onLobbyPresence() {
@@ -389,9 +400,7 @@
     });
     ch.on('presence', { event: 'join' }, function (res) {
       if (ch !== roomCh || !isSecret() || !res || !res.newPresences) return;
-      res.newPresences.forEach(function (p) {
-        if (p && p.key !== myId && p.nick) addSystem(p.nick + ' 님이 들어왔어요');
-      });
+      noteJoin(res.newPresences, false);
     });
     ch.on('presence', { event: 'sync' }, function () {
       if (ch === roomCh) onRoomPresence(false);
@@ -402,7 +411,7 @@
     ch.subscribe(function (st) {
       if (ch !== roomCh) return;
       if (st === 'SUBSCRIBED') {
-        try { ch.track({ nick: nick, at: Date.now() }); } catch (e) {}
+        try { ch.track({ id: myId, nick: nick, at: Date.now() }); } catch (e) {}
       }
     });
   }
@@ -584,6 +593,7 @@
 
     closeRoomChannel();
     memberCount = 0;
+    joinSeen = {};
 
     if (prev.kind === 'secret') {
       // 비밀방을 떠나면 그 방 대화는 메모리에서도 지운다
@@ -664,7 +674,7 @@
     renderMe();
     hideGate();
     trackPresence();
-    if (roomCh) { try { roomCh.track({ nick: nick, at: Date.now() }); } catch (e) {} }
+    if (roomCh) { try { roomCh.track({ id: myId, nick: nick, at: Date.now() }); } catch (e) {} }
     beat();
     if (first) {
       if (chatOn) {
@@ -764,7 +774,7 @@
       nickConfirmed = true;
       renderMe();
       trackPresence();
-      if (roomCh) { try { roomCh.track({ nick: nick, at: Date.now() }); } catch (e) {} }
+      if (roomCh) { try { roomCh.track({ id: myId, nick: nick, at: Date.now() }); } catch (e) {} }
       addSystem('닉네임이 "' + v + '"(으)로 바뀌었어요');
     });
     nickInput.addEventListener('blur', function () { if (!trimNick(nickInput.value)) nickInput.value = nick; });
