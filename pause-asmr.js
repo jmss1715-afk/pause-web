@@ -2096,6 +2096,28 @@
       }).observe(sb, { childList: true, subtree: true, characterData: true });
     }
 
+    // 바다앞 해안도로: 윤슬 반짝임 생성
+    (function buildGlints() {
+      var box = document.getElementById('coastalGlint');
+      if (!box || box.childNodes.length) return;
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < 30; i++) {
+        var el = document.createElement('i');
+        var top = 46 + Math.pow(Math.random(), 1.6) * 20;
+        var left = 4 + Math.random() * 92;
+        if (i < 12) { left = 52 + Math.random() * 34; top = 47.5 + Math.random() * 10; }
+        var sz = 1.5 + Math.random() * 2.6;
+        el.style.left = left.toFixed(2) + '%';
+        el.style.top = top.toFixed(2) + '%';
+        el.style.width = sz.toFixed(1) + 'px';
+        el.style.height = (sz * (0.8 + Math.random() * 0.9)).toFixed(1) + 'px';
+        el.style.setProperty('--d', (2.2 + Math.random() * 2.8).toFixed(2) + 's');
+        el.style.setProperty('--dl', (Math.random() * 4.5).toFixed(2) + 's');
+        frag.appendChild(el);
+      }
+      box.appendChild(frag);
+    })();
+
     // 마지막 방 복원 (담배방이 기본)
     var lastRoom = load('room', 'smoke');
     setRoom(lastRoom === 'asmr' ? 'asmr' : 'smoke', true);
