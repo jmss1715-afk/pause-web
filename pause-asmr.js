@@ -2357,219 +2357,187 @@
     /* ═══════════════ ③ 볼트액션 ═══════════════ */
     function bStockPath() {
       ctx.beginPath();
-      ctx.moveTo(-188, -20);
-      ctx.lineTo(-128, -20);
-      ctx.lineTo(-102, -2);
-      ctx.lineTo(-90, 14);
-      ctx.lineTo(-86, 38);
-      ctx.lineTo(-98, 52);
-      ctx.lineTo(-134, 54);
-      ctx.lineTo(-188, 52);
-      ctx.closePath();
-    }
-    function bGripPath() {
-      ctx.beginPath();
-      ctx.moveTo(-104, 6);
-      ctx.lineTo(-92, 2);
-      ctx.lineTo(-88, 28);
-      ctx.lineTo(-98, 46);
-      ctx.lineTo(-106, 42);
+      ctx.moveTo(-190, -22);
+      ctx.lineTo(-122, -18);
+      ctx.quadraticCurveTo(-104, -16, -98, -4);
+      ctx.lineTo(-90, 10);
+      ctx.quadraticCurveTo(-84, 26, -92, 40);
+      ctx.lineTo(-106, 46);
+      ctx.quadraticCurveTo(-140, 54, -176, 52);
+      ctx.quadraticCurveTo(-192, 40, -190, -22);
       ctx.closePath();
     }
     function bForePath() {
       ctx.beginPath();
-      ctx.moveTo(-36, 6);
-      ctx.lineTo(116, 6);
-      ctx.quadraticCurveTo(130, 10, 126, 26);
-      ctx.quadraticCurveTo(122, 30, 106, 30);
-      ctx.lineTo(-30, 30);
-      ctx.quadraticCurveTo(-42, 26, -36, 6);
+      ctx.moveTo(18, -6);
+      ctx.lineTo(128, -6);
+      ctx.quadraticCurveTo(136, 2, 132, 20);
+      ctx.lineTo(124, 22);
+      ctx.lineTo(16, 22);
+      ctx.quadraticCurveTo(8, 8, 18, -6);
       ctx.closePath();
     }
     function bBarrelPath() {
       ctx.beginPath();
-      ctx.moveTo(56, -42); ctx.lineTo(168, -42); ctx.lineTo(168, -8); ctx.lineTo(56, -8);
+      ctx.moveTo(40, -40); ctx.lineTo(172, -40); ctx.lineTo(172, -10); ctx.lineTo(40, -10);
       ctx.closePath();
     }
     function drawBolt() {
-      softShadow(ctx, cx + 4, cy + 100 * SC, 150 * SC, 20 * SC, .42);
+      softShadow(ctx, cx + 2, cy + 92 * SC, 158 * SC, 18 * SC, .42);
       tg();
 
-      /* 개머리판 (buttstock) */
+      /* 스톡 */
       ctx.save();
-      ctx.fillStyle = mg(-178, -6, -96, 70, '#e9f0f8', '#b0bccb', '#2a323c');
+      ctx.fillStyle = mg(-188, -22, -96, 54, '#cdd7e2', '#7f8d9c', '#1f262e');
       bStockPath();
       ctx.fill();
-      ctx.save(); ctx.clip(); brushed(-184, -14, 100, 84, .22);
-      ctx.fillStyle = 'rgba(255,255,255,.10)';
-      roundRect(ctx, -150, 4, 46, 30, 8); ctx.fill();
+      ctx.save(); ctx.clip();
+      brushed(-192, -22, 110, 80, .18);
+      // 광택
+      var sg2 = ctx.createLinearGradient(0, -22, 0, 20);
+      sg2.addColorStop(0, 'rgba(255,255,255,.22)');
+      sg2.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sg2;
+      ctx.fillRect(-192, -22, 110, 42);
       ctx.restore();
       outline(1.2, .55, bStockPath);
-      // butt pad
-      ctx.fillStyle = 'rgba(16,22,30,.82)';
-      roundRect(ctx, -194, -18, 11, 72, 4); ctx.fill();
-      // cheek rest
-      var crg = ctx.createLinearGradient(0, -36, 0, -26);
-      crg.addColorStop(0, 'rgba(255,255,255,.30)');
-      crg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = crg;
-      roundRect(ctx, -172, -28, 44, 10, 4); ctx.fill();
-      ctx.strokeStyle = 'rgba(10,16,24,.35)'; ctx.lineWidth = .8;
-      ctx.beginPath(); ctx.moveTo(-172, -19); ctx.lineTo(-128, -19); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
+      // 버트 플레이트
+      ctx.fillStyle = 'rgba(14,19,26,.85)';
+      ctx.beginPath();
+      ctx.moveTo(-190, -20);
+      ctx.quadraticCurveTo(-196, 12, -190, 42);
+      ctx.lineTo(-182, 42);
+      ctx.quadraticCurveTo(-188, 12, -182, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = .8;
       for (var bp = 0; bp < 5; bp++) {
         ctx.beginPath();
-        ctx.moveTo(-193, -12 + bp * 13);
-        ctx.lineTo(-184, -12 + bp * 13);
+        ctx.moveTo(-189, -8 + bp * 11);
+        ctx.lineTo(-183, -8 + bp * 11);
         ctx.stroke();
       }
-      screw(-146, 26, 3.4);
+      screw(-140, 28, 3.4);
       ctx.restore();
-
-      /* 손목 텍스처 (재고(在庫) 위에 새김) */
-      ctx.save();
-      bStockPath();
-      ctx.clip();
-      ctx.strokeStyle = 'rgba(16,24,34,.30)';
-      for (var i = 0; i < 7; i++) {
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(-108 + i * 1.2, 8 + i * 6);
-        ctx.lineTo(-86 + i * 1.2, 2 + i * 6);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(255,255,255,.16)';
-      for (var j = 0; j < 7; j++) {
-        ctx.lineWidth = .9;
-        ctx.beginPath();
-        ctx.moveTo(-106 + j * 1.2, 9 + j * 6);
-        ctx.lineTo(-84 + j * 1.2, 3 + j * 6);
-        ctx.stroke();
-      }
-      ctx.restore();
-      screw(-104, 40, 2.8);
 
       /* 리시버 */
       ctx.save();
-      ctx.fillStyle = mg(-120, -48, 60, 12, '#f5faff', '#c9d4e1', '#2e3640');
-      roundRect(ctx, -118, -48, 190, 58, 9);
+      ctx.fillStyle = mg(-104, -44, 50, 4, '#f5faff', '#c9d4e1', '#2e3640');
+      roundRect(ctx, -104, -44, 148, 48, 8);
       ctx.fill();
       ctx.save();
-      roundRect(ctx, -118, -48, 190, 58, 9);
+      roundRect(ctx, -104, -44, 148, 48, 8);
       ctx.clip();
-      brushed(-118, -48, 194, 58, .32);
-      topLight(-118, -48, 194, 8);
-      bottomShade(-118, 2, 194, 8);
+      brushed(-104, -44, 152, 48, .30);
+      topLight(-104, -44, 152, 7);
+      bottomShade(-104, -2, 152, 6);
       // 배출구
       ctx.fillStyle = 'rgba(8,12,18,.88)';
-      roundRect(ctx, -54, -42, 74, 24, 4); ctx.fill();
-      var eg = ctx.createLinearGradient(0, -42, 0, -18);
-      eg.addColorStop(0, 'rgba(0,0,0,.7)'); eg.addColorStop(1, 'rgba(130,150,175,.18)');
+      roundRect(ctx, -52, -36, 62, 20, 4); ctx.fill();
+      var eg = ctx.createLinearGradient(0, -36, 0, -16);
+      eg.addColorStop(0, 'rgba(0,0,0,.7)'); eg.addColorStop(1, 'rgba(130,150,175,.16)');
       ctx.fillStyle = eg;
-      roundRect(ctx, -52, -40, 70, 21, 3); ctx.fill();
+      roundRect(ctx, -50, -34, 58, 17, 3); ctx.fill();
       // 레일
-      ctx.fillStyle = 'rgba(20,28,38,.60)';
-      for (var r2 = 0; r2 < 9; r2++) {
-        roundRect(ctx, 36 + r2 * 5.6, -52, 3.6, 7, 1.4);
+      ctx.fillStyle = 'rgba(20,28,38,.55)';
+      for (var r2 = 0; r2 < 7; r2++) {
+        roundRect(ctx, 26 + r2 * 6, -48, 3.6, 6, 1.4);
         ctx.fill();
       }
-      ctx.fillStyle = 'rgba(20,28,38,.28)';
-      ctx.font = '700 7.5px Pretendard, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('1MIN  BOLT  /  01', -84, 4);
+      // 각인
+      ctx.fillStyle = 'rgba(20,28,38,.26)';
+      ctx.font = '700 6.5px Pretendard, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('1MIN · BOLT', -98, -4);
       ctx.restore();
-      roundRect(ctx, -118, -48, 190, 58, 9);
+      roundRect(ctx, -104, -44, 148, 48, 8);
       outline(1.2, .55);
-      ctx.restore();
-
-      /* 포어엔드 (총열 아래 섀시) */
-      ctx.save();
-      ctx.fillStyle = mg(-40, 6, 128, 34, '#e8eff8', '#adb9c7', '#28303a');
-      bForePath();
-      ctx.fill();
-      ctx.save(); ctx.clip(); brushed(-46, 6, 180, 30, .24); ctx.restore();
-      outline(1.1, .55, bForePath);
-      for (var v = 0; v < 5; v++) {
-        ctx.fillStyle = 'rgba(20,28,38,.50)';
-        roundRect(ctx, 6 + v * 19, 14, 12, 5, 2); ctx.fill();
-      }
-      // 배럴 밴드 (포어엔드 ↔ 총열)
-      ctx.fillStyle = mg(92, -44, 112, 32, '#f4f9ff', '#c2cedb', '#333b45');
-      roundRect(ctx, 92, -44, 14, 74, 5); ctx.fill();
-      outline(1, .5);
-      ctx.fillStyle = 'rgba(20,28,38,.45)';
-      roundRect(ctx, 95, 4, 8, 22, 3); ctx.fill();
       ctx.restore();
 
       /* 총열 */
       ctx.save();
-      ctx.fillStyle = mg(56, -42, 168, -6, '#fafcff', '#ccd7e4', '#313943');
+      ctx.fillStyle = mg(40, -40, 172, -10, '#fafcff', '#ccd7e4', '#313943');
       bBarrelPath(); ctx.fill();
-      ctx.save(); ctx.clip(); brushed(56, -42, 112, 34, .28); topLight(56, -42, 112, 5); ctx.restore();
+      ctx.save(); ctx.clip();
+      brushed(40, -40, 132, 30, .28);
+      topLight(40, -40, 132, 5);
+      ctx.restore();
       outline(1.1, .5, bBarrelPath);
-      var mz = 160 + B.ext * 64;
+      // 가늠쇠/가늠자
+      ctx.fillStyle = '#e6eef7';
+      ctx.beginPath();
+      ctx.moveTo(158, -40); ctx.lineTo(168, -40); ctx.lineTo(165, -52); ctx.lineTo(160, -52);
+      ctx.closePath(); ctx.fill(); outline(.8, .5);
+      ctx.fillStyle = '#c4cfdc';
+      roundRect(ctx, 22, -48, 14, 8, 2); ctx.fill();
+      // 총열 연장
+      var mz = 172 + B.ext * 62;
       if (B.ext > .01) {
-        var ex = B.ext * 64;
-        ctx.fillStyle = mg(152, -40, 152 + ex, -8, '#f6fbff', '#c6d2df', '#2f3741');
-        roundRect(ctx, 152, -40, ex + 10, 32, 4); ctx.fill();
+        var ex = B.ext * 62;
+        ctx.fillStyle = mg(168, -38, 168 + ex, -10, '#f6fbff', '#c6d2df', '#2f3741');
+        roundRect(ctx, 168, -38, ex + 8, 28, 4); ctx.fill();
         outline(1, .5);
         for (var p2 = 0; p2 < 4; p2++) {
           ctx.fillStyle = 'rgba(10,16,24,.6)';
-          roundRect(ctx, 162 + p2 * (ex - 10) / 4, -34, Math.max(4, (ex - 16) / 7), 8, 2);
+          roundRect(ctx, 176 + p2 * (ex - 12) / 4, -32, Math.max(4, (ex - 16) / 7), 7, 2);
           ctx.fill();
         }
-        topLight(152, -40, ex + 10, 6);
+        topLight(168, -38, ex + 8, 6);
       }
-      // 총구 브레이크
-      ctx.fillStyle = mg(mz - 4, -44, mz + 12, -4, '#f8fcff', '#c8d3e0', '#2c343e');
-      roundRect(ctx, mz - 4, -44, 17, 38, 4); ctx.fill();
+      // 총구
+      ctx.fillStyle = mg(mz - 4, -42, mz + 12, -8, '#f8fcff', '#c8d3e0', '#2c343e');
+      roundRect(ctx, mz - 4, -42, 17, 34, 4); ctx.fill();
       outline(1, .55);
       ctx.fillStyle = '#05080d';
-      ctx.beginPath(); ctx.arc(mz + 7, -25, 8.5, 0, TAU()); ctx.fill();
+      ctx.beginPath(); ctx.arc(mz + 7, -24, 8, 0, TAU()); ctx.fill();
       ctx.strokeStyle = 'rgba(226,238,250,.5)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(mz + 7, -25, 8.5, Math.PI * .8, Math.PI * 1.95); ctx.stroke();
+      ctx.beginPath(); ctx.arc(mz + 7, -24, 8, Math.PI * .8, Math.PI * 1.95); ctx.stroke();
+      ctx.restore();
+
+      /* 포어엔드 (총열 아래, 리시버에 붙음) */
+      ctx.save();
+      ctx.fillStyle = mg(14, -6, 132, 22, '#dbe4ee', '#8b98a7', '#222a33');
+      bForePath(); ctx.fill();
+      outline(1, .5, bForePath);
+      ctx.save(); bForePath(); ctx.clip();
+      ctx.fillStyle = 'rgba(10,16,24,.55)';
+      for (var v = 0; v < 5; v++) {
+        roundRect(ctx, 48 + v * 16, 9, 9, 4, 2);
+        ctx.fill();
+      }
+      ctx.restore();
       ctx.restore();
 
       /* 볼트 */
-      var bx = -40 - (B.lever === 2 ? 34 : 0);
       ctx.save();
-      ctx.fillStyle = mg(bx - 27, -36, bx + 24, -14, '#f4f9ff', '#c4cfdc', '#333c46');
-      roundRect(ctx, bx - 27, -36, 51, 22, 7); ctx.fill();
+      ctx.fillStyle = mg(-44, -38, -2, -16, '#f4f9ff', '#c4cfdc', '#333c46');
+      roundRect(ctx, -44, -38, 42, 20, 6); ctx.fill();
       outline(1, .5);
       ctx.save();
-      ctx.translate(bx - 6, -32);
-      var ba = B.lever === 0 ? 0 : -1.30;
-      ctx.rotate(ba + (B.lever === 2 ? .10 : 0));
-      var hg = ctx.createLinearGradient(0, 0, 26, -26);
+      ctx.translate(-24, -34);
+      ctx.rotate(B.lever === 0 ? 0 : -1.28);
+      var hg = ctx.createLinearGradient(0, 0, 24, -22);
       hg.addColorStop(0, '#f2f7fd'); hg.addColorStop(.45, '#b2becc'); hg.addColorStop(1, '#333b45');
       ctx.strokeStyle = hg;
-      ctx.lineWidth = 11; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(22, -22); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(1, -3); ctx.lineTo(21, -24); ctx.stroke();
-      var kg = ctx.createRadialGradient(22, -28, 0, 24, -26, 12);
+      ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(20, -22); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(1, -3); ctx.lineTo(19, -21); ctx.stroke();
+      var kg = ctx.createRadialGradient(20, -26, 0, 22, -24, 11);
       kg.addColorStop(0, '#ffffff'); kg.addColorStop(.40, '#cdd8e5'); kg.addColorStop(.78, '#6c7885'); kg.addColorStop(1, '#222a33');
       ctx.fillStyle = kg;
-      ctx.beginPath(); ctx.arc(24, -25, 12, 0, TAU()); ctx.fill();
-      outline(1.1, .6);
+      ctx.beginPath(); ctx.arc(22, -24, 10, 0, TAU()); ctx.fill();
+      outline(1, .6);
       ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(24, -26, 6.4, Math.PI * .9, Math.PI * 1.7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(22, -24, 5.6, Math.PI * .9, Math.PI * 1.7); ctx.stroke();
       ctx.restore();
       ctx.restore();
 
       /* 방아쇠울 · 방아쇠 */
-      guardRing(-84, 18, 42, 28);
-      triggerBlade(-64, 20, B.trig, 20);
+      guardRing(-82, 3, 38, 26);
+      triggerBlade(-60, 5, B.trig, 18);
 
-      /* 해머(코킹) */
-      if (B.lever !== 0) {
-        ctx.save();
-        ctx.fillStyle = mg(-32, 4, -10, 22, '#f2f7fd', '#bcc8d6', '#333b45');
-        roundRect(ctx, -34, 6, 22, 12, 5); ctx.fill(); outline(1, .5);
-        ctx.restore();
-      }
-
-      muzzleFlash(mz + 14, -25, 1.3);
+      muzzleFlash(mz + 12, -24, 1.25);
       ctx.restore();
     }
 
@@ -2665,7 +2633,7 @@
         }
         return;
       }
-      if (p.x > -76 && p.x < 6 && p.y > -76 && p.y < 0) {
+      if (p.x > -60 && p.x < 6 && p.y > -66 && p.y < -6) {
         if (B.lever === 0) {
           B.leverT = 1;
           setTimeout(function () { B.leverT = 2; play('gunBoltBack', .62); haptic([10, 18, 10]); }, 150);
@@ -2679,13 +2647,13 @@
         }
         return;
       }
-      if (p.y > -46 && p.y < -2 && p.x > 110) {
+      if (p.y > -50 && p.y < -2 && p.x > 120) {
         B.extT = B.extT > .5 ? 0 : 1;
         play('gunSlideShort', .55, rnd(.92, 1.02));
         toast(B.extT ? '철커덕 — 총열이 길어졌어' : '찰칵 — 총열이 짧아졌어', 1200);
         return;
       }
-      if (p.x > -92 && p.x < -46 && p.y > 12 && p.y < 56) {
+      if (p.x > -88 && p.x < -44 && p.y > 4 && p.y < 40) {
         if (B.lever !== 0) {
           toast('노리쇠를 먼저 닫아야 격발돼요', 1300);
           play('gunDry', .4);
