@@ -104,3 +104,43 @@ body[data-room="asmr"] #flavors{display:none}
 .bar .sound-ctl #soundBtn{flex-direction:row}
 #smokeActs{flex:1 1 0}
 .bar .act{flex-direction:row}
+
+/* ── 🪵 시가 (data-design="cigar") ─────────────────────────── */
+.cig[data-design="cigar"]{width:34px !important}
+.cig[data-design="cigar"] .cig-paper{
+  border-radius:2.5px;
+  background:
+    repeating-linear-gradient(118deg,rgba(255,236,208,.07) 0 2px,rgba(30,14,4,.16) 2px 5px,rgba(255,226,190,.035) 5px 8px),
+    linear-gradient(90deg,#3f2410 0%,#6e4220 16%,#a06a35 40%,#8a5626 62%,#4f2c12 86%,#331c0a 100%);
+  box-shadow:inset 2px 0 4px rgba(255,214,170,.16),inset -3px 0 7px rgba(0,0,0,.5),0 0 0 .5px rgba(20,10,2,.6);
+}
+.cig[data-design="cigar"] .cig-paper:after{
+  background:repeating-linear-gradient(118deg,transparent 0 9px,rgba(38,18,5,.20) 9px 10px,transparent 10px 19px);
+  mix-blend-mode:multiply;
+}
+.cig[data-design="cigar"] .cig-ember{
+  height:10px;margin-top:-1px;border-radius:50%/60%;
+  background:linear-gradient(180deg,#ffe6a8 0%,#ffb04a 26%,#ff7a1e 58%,#d63d05 100%);
+  box-shadow:0 0 16px 5px rgba(255,132,36,.62),0 0 40px 14px rgba(255,66,8,.26);
+}
+.cig[data-design="cigar"] .cig-ash{
+  width:108%;height:0;
+  background:
+    radial-gradient(60% 44% at 42% 22%,#e9ebee 0%,#c2c5ca 42%,#94989f 76%,#6c7076 100%);
+  border-radius:50% 50% 30% 30% / 46% 46% 10% 10%;
+  box-shadow:inset 0 -5px 7px rgba(0,0,0,.42),inset 0 3px 4px rgba(255,255,255,.55),0 2px 7px rgba(0,0,0,.45);
+}
+.cig[data-design="cigar"] .cig-filter{
+  height:54px !important;border-radius:0 0 7px 7px;
+  background:linear-gradient(180deg,#5f3819 0%,#452410 44%,#2b1708 78%,#1b0e05 100%);
+  box-shadow:0 12px 24px rgba(0,0,0,.55),inset 0 2px 2px rgba(255,222,180,.22),inset 0 -5px 9px rgba(0,0,0,.55);
+}
+.cig[data-design="cigar"] .cig-filter .band{
+  top:7px;height:11px;border-radius:1.6px;
+  background:linear-gradient(180deg,#fff0b8 0%,#e7c766 20%,#c9a227 52%,#9a7615 82%,#6f5209 100%);
+  box-shadow:0 2px 3px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.35);
+}
+.cig[data-design="cigar"] .cig-filter .band2{
+  top:19px;height:1.5px;opacity:.55;
+  background:linear-gradient(180deg,#e8d18a,#7a5c0e);
+}

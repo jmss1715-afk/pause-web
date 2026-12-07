@@ -152,7 +152,6 @@
         new MutationObserver(function () { apply(); }).observe(app, { attributes: true, attributeFilter: ['data-scene'] });
       }
     } catch (e) {}
-    document.addEventListener('1min:vol', apply);
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (t && t.closest && t.closest('#mixBtn,[data-mix]')) { openSheet(); }

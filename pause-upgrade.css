@@ -1,0 +1,76 @@
+/* ── 플로팅 연기 채팅 ─────────────────────────────────────── */
+.fchat-layer{
+  position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.10) 0%,#000 26%,#000 100%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.10) 0%,#000 26%,#000 100%);
+}
+.fchat{
+  position:absolute;left:0;top:0;width:max-content;max-width:74%;
+  transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;
+  will-change:transform,opacity;
+  animation-name:fchatRise;animation-timing-function:linear;animation-fill-mode:forwards;
+  filter:blur(.15px);
+}
+.fchat .fc-nick{
+  font-size:10.5px;font-weight:700;letter-spacing:.1px;
+  color:rgba(196,202,214,.72);
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
+  white-space:nowrap;
+}
+.fchat .fc-txt{
+  font-size:13px;font-weight:600;line-height:1.35;
+  color:rgba(246,248,252,.94);
+  text-shadow:0 1px 4px rgba(0,0,0,.62),0 0 12px rgba(255,255,255,.10);
+  word-break:break-word;
+}
+.fchat.out{animation:none;opacity:0;transition:opacity .65s ease}
+@keyframes fchatRise{
+  0%{opacity:0;transform:translate(calc(-50% + 0px),-50%) scale(.96)}
+  9%{opacity:1}
+  18%{transform:translate(calc(-50% + (var(--dx) * .22)),calc(-50% - (var(--rise) * .18))) scale(1)}
+  55%{opacity:.92;transform:translate(calc(-50% + (var(--dx) * .62)),calc(-50% - (var(--rise) * .55))) scale(1.01)}
+  78%{opacity:.45}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% - var(--rise))) scale(1.04)}
+}
+@media (prefers-reduced-motion: reduce){
+  .fchat{animation-duration:5s !important}
+}
+
+/* ── 도넛 스와이프 안내 ───────────────────────────────────── */
+.ring-hint{
+  width:100%;order:9;margin-top:6px;text-align:center;
+  font-size:10.5px;font-weight:600;letter-spacing:-.1px;
+  color:rgba(198,208,226,.62);
+}
+
+/* ── 메로나 확인 팝업 ─────────────────────────────────────── */
+.melon-modal{
+  position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  padding:22px;background:rgba(4,7,14,.52);backdrop-filter:blur(3px);
+  opacity:0;transition:opacity .22s ease;
+}
+.melon-modal.on{opacity:1}
+.mm-card{
+  width:min(330px,100%);border-radius:22px;padding:22px 20px 16px;
+  background:linear-gradient(180deg,rgba(34,42,58,.98),rgba(18,24,36,.99));
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 24px 64px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14);
+  transform:translateY(10px) scale(.97);transition:transform .24s cubic-bezier(.2,1.1,.4,1);
+  text-align:center;
+}
+.melon-modal.on .mm-card{transform:none}
+.mm-emoji{font-size:38px;line-height:1;filter:drop-shadow(0 6px 14px rgba(120,255,150,.28))}
+.mm-q{margin:12px 0 18px;font-size:15px;font-weight:700;line-height:1.5;color:#eef3fb}
+.mm-acts{display:flex;gap:10px}
+.mm-acts button{
+  flex:1;height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.16);
+  font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;
+  background:rgba(255,255,255,.07);color:#dbe4f2;transition:transform .12s,background .2s;
+}
+.mm-acts button:active{transform:scale(.97)}
+.mm-acts .mm-yes{
+  background:linear-gradient(180deg,#95f0b4,#3ecf7c);
+  color:#0b2b18;border-color:rgba(255,255,255,.4);
+  box-shadow:0 8px 20px rgba(62,207,124,.32);
+}

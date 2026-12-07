@@ -608,6 +608,7 @@
     if (key !== roomKey()) return;   // 다른 방 채널에서 온 메시지는 그 방 버퍼에만
     if (emptyEl) emptyEl.style.display = 'none';
     appendMsg(p);
+    try { if (window.__PAUSE_FLOAT_CHAT) window.__PAUSE_FLOAT_CHAT(p); } catch (e) {}
     scrollBottom();
     if (p.id !== myId) { showBubble(p); pingChat(); }
   }
@@ -1110,17 +1111,23 @@
   });
 
   /* ── 메로나 후원 버튼 클릭 집계 (실제 송금 여부와 무관) ── */
+  function recordMelona() {
+    try {
+      if (!client) return;
+      client.from('melona_clicks').insert([{
+        visitor_id: visitorId,
+        device_type: deviceType(),
+        nickname: nick || null
+      }]).then(function () {}).catch(function () {});
+    } catch (e) {}
+  }
+  window.__PAUSE_MELONA_RECORD = recordMelona;
   var melonEl = $('melonBtn');
   if (melonEl) {
+    // 확인 팝업(pause-upgrade.js)이 없을 때만 바로 기록
     melonEl.addEventListener('click', function () {
-      try {
-        if (!client) return;
-        client.from('melona_clicks').insert([{
-          visitor_id: visitorId,
-          device_type: deviceType(),
-          nickname: nick || null
-        }]).then(function () {}).catch(function () {});
-      } catch (e) {}
+      if (window.__PAUSE_HAS_MELON_MODAL) return;
+      recordMelona();
     });
   }
 
