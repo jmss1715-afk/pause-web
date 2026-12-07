@@ -13,7 +13,10 @@
 </head>
 <body>
 <div class="wrap">
-  <div><p class="t">iPhone 390 × 844</p><iframe id="f1" src="./index.html?t=m390" width="390" height="844"></iframe></div>
+  <div><p class="t">iPhone 390 × 844</p><iframe id="f1" width="390" height="844"></iframe></div>
 </div>
+<script>
+  document.getElementById('f1').src = './index.html?t=' + Date.now();
+</script>
 </body>
 </html>
