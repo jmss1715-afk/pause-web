@@ -3483,6 +3483,7 @@
           else { picks.metal = i; renderItems(); }
         },
         setFill: function (id) { WAX.setFill(id); renderActions(); },
+        spin: function (v) { METAL.spin(v); },
         reset: function () { WAX.reset(); SLIME.reset(); METAL.reset(); },
         timerSet: REST.set
       };
