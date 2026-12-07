@@ -295,7 +295,7 @@
     var S = {
       type: 'honey', off: new Float32Array(N), vel: new Float32Array(N), rest: new Float32Array(N),
       cracks: [], holes: [], frags: [], dots: [], bubbles: [], dents: [], ripples: [],
-      stress: 0, broken: false, press: null, hold: 0, birth: 0, seed: 1, chips: 0
+      stress: 0, broken: false, press: null, hold: 0, birth: 0, seed: 1, chips: 0, drag: null
     };
     var cx = 0, cy = 0, R = 100, lastHit = 0;
 
@@ -474,6 +474,12 @@
         else play('waxPress', .3);
         haptic(4);
       }
+    }
+
+    function dragInner(px, py) {
+      if (!S.broken) return;
+      S.drag = { x: px - cx, y: py - cy, t: performance.now() };
+      if (Math.random() < .22) play('waxSquish', .28, rnd(.9, 1.1));
     }
 
     function breakShell(a, d) {
@@ -806,6 +812,22 @@
         ctx.stroke();
       });
 
+      // 손가락 따라 출렁이는 속
+      if (S.drag) {
+        var dk = 1 - Math.min(1, (performance.now() - S.drag.t) / 1300);
+        if (dk > 0) {
+          var gx = cx + S.drag.x, gy = cy + S.drag.y;
+          var rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * .30);
+          rg.addColorStop(0, 'rgba(255,255,255,' + (.40 * dk) + ')');
+          rg.addColorStop(.55, 'rgba(255,255,255,' + (.12 * dk) + ')');
+          rg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(gx, gy, R * .30, 0, TAU());
+          ctx.fill();
+        }
+      }
+
       // 속 하이라이트
       var hg2 = ctx.createRadialGradient(cx - R * .3, cy - R * .38, 0, cx - R * .3, cy - R * .38, R * .9);
       hg2.addColorStop(0, 'rgba(255,255,255,.38)');
@@ -893,7 +915,7 @@
     }
 
     return {
-      layout: layout, reset: reset, pick: pick, pressAt: pressAt, update: update, draw: draw,
+      layout: layout, reset: reset, pick: pick, pressAt: pressAt, dragInner: dragInner, update: update, draw: draw,
       state: function () {
         return {
           type: S.type, broken: S.broken, stress: S.stress, cracks: S.cracks.length,
@@ -1966,8 +1988,9 @@
     if (mode === 'metal') METAL.move(p.x, p.y);
     else if (mode === 'slime') SLIME.moveAt(p.x, p.y);
     else if (mode === 'wax') {
-      // 누른 채 문지르면 조금씩 눌린다
-      if (d > 2 && Math.random() < .12) WAX.pressAt(p.x, p.y, false);
+      // 깨진 뒤에는 속이 손가락을 따라 출렁, 껍질은 누른 채 문지르면 더 눌린다
+      WAX.dragInner(p.x, p.y);
+      if (d > 2 && !WAX.state().broken && Math.random() < .12) WAX.pressAt(p.x, p.y, false);
     }
   }
   function onUp(e) {

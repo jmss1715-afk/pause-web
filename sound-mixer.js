@@ -114,8 +114,8 @@
 
   function render() {
     if (!sheet) return;
-    if (bgInput) bgInput.value = bgPct;
-    if (sfxInput) sfxInput.value = sfxPct;
+    if (bgInput) { bgInput.value = bgPct; bgInput.style.setProperty('--p', bgPct + '%'); }
+    if (sfxInput) { sfxInput.value = sfxPct; sfxInput.style.setProperty('--p', sfxPct + '%'); }
     if (bgVal) bgVal.textContent = bgMute ? '음소거' : bgPct + '%';
     if (sfxVal) sfxVal.textContent = sfxMute ? '음소거' : sfxPct + '%';
     if (bgBtn) { bgBtn.textContent = bgMute ? '🔇' : '🔊'; bgBtn.classList.toggle('off', bgMute); }
