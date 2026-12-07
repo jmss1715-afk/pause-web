@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://jmss1715-afk.github.io/pause-web/sitemap.xml

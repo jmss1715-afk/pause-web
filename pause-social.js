@@ -37,6 +37,53 @@
   }
   var myId = uuid();
 
+  /* ── 방문자 익명 ID (브라우저에 계속 남음) + 탭 세션 ID ── */
+  var visitorId = read('visitor', '');
+  if (!visitorId || visitorId.length < 8) {
+    visitorId = 'v-' + uuid().replace(/[^a-z0-9-]/gi, '').slice(0, 28);
+    save('visitor', visitorId);
+  }
+  var sessionId = '';
+  try {
+    sessionId = sessionStorage.getItem('pause.sid') || '';
+    if (!sessionId) { sessionId = 's-' + uuid().replace(/[^a-z0-9-]/gi, '').slice(0, 28); sessionStorage.setItem('pause.sid', sessionId); }
+  } catch (e) { sessionId = 's-' + uuid(); }
+  function oncePerTab(k) {
+    try { if (sessionStorage.getItem('pause.' + k)) return false; sessionStorage.setItem('pause.' + k, '1'); return true; } catch (e) { return true; }
+  }
+  function deviceType() {
+    var w = window.innerWidth || 0;
+    var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    return (touch && w < 900) || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+  }
+  function uaShort() {
+    var ua = navigator.userAgent || '', m, out = [];
+    m = ua.match(/Edg\/(\d+)/); if (m) out.push('Edge ' + m[1]);
+    else if ((m = ua.match(/Chrome\/(\d+)/))) out.push('Chrome ' + m[1]);
+    else if ((m = ua.match(/Safari\/(\d+)/))) out.push('Safari ' + m[1]);
+    else if ((m = ua.match(/Firefox\/(\d+)/))) out.push('Firefox ' + m[1]);
+    if (/iPhone|iPad|iPod/i.test(ua)) out.push('iOS');
+    else if (/Android/i.test(ua)) out.push('Android');
+    else if (/Windows/i.test(ua)) out.push('Windows');
+    else if (/Mac OS X/i.test(ua)) out.push('macOS');
+    else if (/Linux/i.test(ua)) out.push('Linux');
+    return out.join(' / ').slice(0, 60);
+  }
+  function referrerLabel() {
+    var r = '';
+    try { r = document.referrer || ''; } catch (e) {}
+    if (!r) return '직접 접속';
+    try {
+      var h = new URL(r).hostname.replace(/^www\./, '');
+      if (!h || h === location.hostname) return '직접 접속';
+      return h.slice(0, 120);
+    } catch (e) { return '직접 접속'; }
+  }
+  function currentScene() {
+    var a = document.getElementById('app');
+    return (a && a.getAttribute('data-scene')) || '';
+  }
+
   /* ── 닉네임 ── */
   var NICK_A = ['쉼표', '한모금', '밤바다', '벚꽃잎', '은하수', '라이터', '연기', '새벽', '갈대', '불멍', '고요', '별밤'];
   function randomNick() {
@@ -76,7 +123,50 @@
   var seen = {};               // 메시지 중복 방지
   var feedbackCategory = '요청';
 
-  /* ── 연결 ── */
+  /* ── 방문 기록 · 실시간 세션 하트비트 (실패해도 화면엔 영향 없음) ── */
+  var hbTimer = null;
+
+  function logVisit() {
+    if (!client || !oncePerTab('visited')) return;
+    try {
+      client.from('page_visits').insert([{
+        visitor_id: visitorId,
+        referrer: referrerLabel(),
+        device_type: deviceType(),
+        user_agent_short: uaShort(),
+        path: (location.pathname || '/').slice(0, 120)
+      }]).then(function () {}).catch(function () {});
+    } catch (e) {}
+  }
+
+  function beat() {
+    if (!client) return;
+    try {
+      client.rpc('live_touch', {
+        p_session_id: sessionId,
+        p_nick: nick,
+        p_device: deviceType(),
+        p_scene: currentScene()
+      }).then(function () {}).catch(function () {});
+    } catch (e) {}
+  }
+
+  function startHeartbeat() {
+    if (!client || hbTimer) return;
+    beat();
+    hbTimer = setInterval(function () {
+      if (document.hidden) return;   // 백그라운드 탭은 쉼
+      beat();
+    }, 25000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) beat();
+    });
+    window.addEventListener('pagehide', function () {
+      if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
+    });
+  }
+
+  /* ── 연결 ──
   function setCount(n) {
     online = n;
     if (onlineEl) onlineEl.textContent = n > 0 ? n + '명 접속 중' : '접속 확인 중';
@@ -103,6 +193,8 @@
       status('off', '연결 오류');
       return;
     }
+    logVisit();
+    startHeartbeat();
     joinPresence();
     if (chatOn) openChatChannel();
   }
