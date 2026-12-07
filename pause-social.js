@@ -724,6 +724,7 @@
       else showGate(false);
       requestAnimationFrame(scrollBottom);
     } else {
+      if (nickConfirmed && cpGate && !cpGate.hidden) hideGate();
       var wasSecret = isSecret() && nickConfirmed;
       closeRoomChannel();
       if (wasSecret) leaveSecret(true);   // 채팅을 닫으면 비밀방에서 나간다
