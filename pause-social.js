@@ -57,6 +57,17 @@
 
   if (!panel || !chatBtn) return;
 
+  /* 본체 스크립트가 문서 전체의 선택/우클릭/드래그를 막고 있어서
+     입력창에서는 텍스트 선택·복사·붙여넣기가 되도록 먼저 끊어 줍니다. */
+  ['selectstart', 'contextmenu', 'dragstart'].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      var el = e.target;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+        e.stopPropagation();
+      }
+    }, true);
+  });
+
   /* ── 상태 ── */
   var client = null;
   var presenceCh = null, chatCh = null;
