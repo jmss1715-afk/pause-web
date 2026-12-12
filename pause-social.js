@@ -1140,16 +1140,22 @@
     } catch (e) {}
   }
 
-  /* ── 메시지 보내기 ── */
-  if (formEl) formEl.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var text = String(textInput.value || '').replace(/\s+/g, ' ').trim();
-    if (!text) return;
-    if (text.length > 120) { toast('120자까지만 보낼 수 있어요'); return; }
-    if (Date.now() - lastSent < 2000) { toast('2초 쿨타임! 천천히 보내요 😊'); return; }
-    if (badWord(text)) { toast('욕설은 삼가 주세요 🙏'); return; }
-    if (LINK.test(text)) { toast('링크는 올릴 수 없어요 🙅'); return; }
-    if (text === lastText) { toast('같은 말은 한 번만! 😄'); return; }
+  /* ── 메시지 보내기 (입력창 · 원터치 리액션 공용) ──
+     opts.noCooldown : 2초 쿨타임 건너뛰기 (원터치 리액션)
+     opts.allowRepeat: 같은 말 반복 허용 (스으읍 연타)
+     opts.quiet      : 실패 안내 토스트 생략 */
+  function sendChat(raw, opts) {
+    opts = opts || {};
+    var text = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+    if (!text) return false;
+    if (text.length > 120) { if (!opts.quiet) toast('120자까지만 보낼 수 있어요'); return false; }
+    if (!opts.noCooldown && Date.now() - lastSent < 2000) {
+      if (!opts.quiet) toast('2초 쿨타임! 천천히 보내요 😊');
+      return false;
+    }
+    if (badWord(text)) { if (!opts.quiet) toast('욕설은 삼가 주세요 🙏'); return false; }
+    if (LINK.test(text)) { if (!opts.quiet) toast('링크는 올릴 수 없어요 🙅'); return false; }
+    if (!opts.allowRepeat && text === lastText) { if (!opts.quiet) toast('같은 말은 한 번만! 😄'); return false; }
 
     lastSent = Date.now();
     lastText = text;
@@ -1157,14 +1163,25 @@
 
     if (roomCh) {
       roomCh.send({ type: 'broadcast', event: 'msg', payload: payload }).then(function (res) {
-        if (res && res !== 'ok' && res.error) toast('전송이 잠시 막혔어요. 다시 시도해 주세요.');
+        if (res && res !== 'ok' && res.error && !opts.quiet) toast('전송이 잠시 막혔어요. 다시 시도해 주세요.');
       });
-    } else if (!HAS_BACKEND) {
+    } else if (!HAS_BACKEND && !opts.quiet) {
       toast('지금은 실시간 연결 전이라 내 화면에만 보여요');
     }
     // 내 메시지는 항상 내 화면에 먼저 표시 (서버 에코가 없거나 늦어도 보이게)
     renderMsg(payload, roomKey());
     storeMessage(payload);
+    return true;
+  }
+
+  /* 다른 모듈(원터치 리액션 · 연기 말풍선)에서 한 줄 보내기 */
+  window.__pauseChatSend = sendChat;
+
+  if (formEl) formEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = String(textInput.value || '').replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    if (!sendChat(text)) return;
     textInput.value = '';
     textInput.focus();
   });

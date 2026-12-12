@@ -1,0 +1,309 @@
+/* ─────────────────────────────────────────────────────────────
+   1분 휴식 · 1MIN — 3차 업그레이드 (pause-v3.css)
+   ① 화면 위 연기 말풍선 + 😮‍💨 스으읍 원터치
+   ② 필터 꾹→도넛 연기 링 + 다 피움 결과 카드
+   ③ 닉네임 등급 주사위 + 방 안 밸런스 게임
+   기존 클래스와 겹치지 않게 smk- / qbar / bal- / fin- / lp- 접두사를 쓴다.
+   ───────────────────────────────────────────────────────────── */
+
+/* ═══════════ ① 연기 말풍선 ═══════════ */
+.smk-layer{
+  position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 6%,#000 92%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 6%,#000 92%,transparent 100%);
+}
+.smk{
+  position:absolute;left:0;top:0;will-change:transform,opacity,filter;
+  animation-name:smkRise;animation-timing-function:cubic-bezier(.22,.62,.36,1);
+  animation-fill-mode:forwards;animation-duration:var(--dur,4.6s);
+}
+.smk-in{
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:9px 15px 10px;border-radius:26px 26px 24px 28px;max-width:min(66vw,260px);
+  background:
+    radial-gradient(64% 74% at 38% 32%,rgba(255,255,255,.36),rgba(226,236,255,.18) 56%,rgba(206,222,255,.07) 80%,rgba(255,255,255,0) 100%),
+    radial-gradient(46% 52% at 78% 74%,rgba(255,255,255,.22),rgba(255,255,255,0) 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.13),0 12px 30px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.3),inset 0 -8px 16px rgba(255,255,255,.06);
+  -webkit-backdrop-filter:blur(8px) saturate(1.06);backdrop-filter:blur(8px) saturate(1.06);
+  filter:blur(.15px);
+}
+.smk-in::before,.smk-in::after{
+  content:"";position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.26),rgba(255,255,255,0) 72%);
+}
+.smk-in::before{width:54px;height:42px;left:-17px;top:-13px}
+.smk-in::after{width:46px;height:36px;right:-15px;bottom:-11px}
+.smk-nick{
+  font-size:10.5px;font-weight:800;letter-spacing:.1px;line-height:1.2;
+  color:rgba(206,214,228,.82);text-shadow:0 1px 3px rgba(0,0,0,.5);
+  white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+}
+.smk-txt{
+  font-size:13px;font-weight:700;line-height:1.36;letter-spacing:-.15px;
+  color:rgba(252,253,255,.99);text-align:center;word-break:break-word;
+  text-shadow:0 1px 3px rgba(0,0,0,.62),0 0 10px rgba(0,0,0,.42);
+}
+.smk.me .smk-in{border-color:rgba(255,214,140,.36);
+  background:
+    radial-gradient(64% 74% at 40% 32%,rgba(255,244,214,.32),rgba(255,228,170,.15) 56%,rgba(255,222,150,.06) 82%,rgba(255,255,255,0) 100%),
+    radial-gradient(46% 52% at 78% 74%,rgba(255,236,180,.18),rgba(255,255,255,0) 100%)}
+.smk.me .smk-nick{color:#ffe6b0}
+.smk.amb .smk-nick{color:rgba(178,226,196,.85)}
+.smk.amb .smk-txt{font-size:12.5px;color:rgba(240,248,245,.9)}
+
+/* 등급 색 */
+.smk-nick.r-rare{color:#8ed3ff;text-shadow:0 0 10px rgba(125,211,252,.5),0 1px 3px rgba(0,0,0,.5)}
+.smk-nick.r-epic{color:#cdbaff;text-shadow:0 0 12px rgba(167,139,250,.55),0 1px 3px rgba(0,0,0,.5)}
+.smk-nick.r-legend{
+  color:#ffd76a;font-weight:900;
+  text-shadow:0 0 12px rgba(255,196,80,.72),0 0 26px rgba(255,170,40,.4),0 1px 3px rgba(0,0,0,.5);
+  animation:smkShine 1.9s ease-in-out infinite;
+}
+@keyframes smkShine{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+@keyframes smkRise{
+  0%{opacity:0;transform:translate(-50%,-46%) scale(.9);filter:blur(3.4px)}
+  10%{opacity:.97;filter:blur(0)}
+  26%{opacity:.97;transform:translate(calc(-50% + var(--dx) * .16),calc(-50% - var(--dy) * .2)) scale(1);filter:blur(0)}
+  62%{opacity:.9;transform:translate(calc(-50% + var(--dx) * .55),calc(-50% - var(--dy) * .62)) scale(1.03);filter:blur(.15px)}
+  82%{opacity:.5;filter:blur(1.6px)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% - var(--dy))) scale(1.16);filter:blur(5.5px)}
+}
+/* 기존 박스형 말풍선·플로팅 텍스트는 연기 말풍선으로 통일 (중복 방지) */
+.chat-bubbles{display:none !important}
+.fchat-layer{display:none !important}
+
+/* 전면 시트가 열려 있을 때는 내 오버레이를 걷는다 (모달 위에 떠 보이지 않게) */
+body.v3-modal .smk-layer,
+body.v3-modal .bal-dock,
+body.v3-modal .smk-fab,
+body.v3-modal .qbar{display:none !important}
+/* 라이터 줄이 떠 있을 때 토스트가 그 글자를 가리지 않게 살짝 올린다 */
+body:has(.light-row.show) .toast{bottom:calc(154px + env(safe-area-inset-bottom))}
+body:has(.light-row.show).qbar-on .toast{bottom:calc(196px + env(safe-area-inset-bottom))}
+
+@media (prefers-reduced-motion:reduce){
+  .smk{animation-duration:5s !important;animation-timing-function:ease-out}
+  .smk-nick.r-legend{animation:none}
+}
+
+/* ═══════════ ①-2 가벼운 한 줄 입력바 ═══════════ */
+.qbar{
+  position:absolute;left:8px;right:8px;z-index:24;
+  bottom:calc(9px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:7px;padding:9px 9px 8px;
+  border-radius:17px;border:1px solid rgba(255,255,255,.17);
+  background:linear-gradient(180deg,rgba(20,27,42,.965),rgba(9,13,22,.98));
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 -10px 38px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);
+  animation:qbarIn .2s cubic-bezier(.2,1,.4,1);
+}
+body.qbar-on .toast{bottom:calc(196px + env(safe-area-inset-bottom))}
+.qbar[hidden]{display:none !important}
+@keyframes qbarIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.qbar-top{display:flex;align-items:center;gap:6px}
+.qbar-top b{font-size:10.5px;font-weight:800;color:rgba(206,216,232,.7);letter-spacing:-.1px}
+.qbar-x{margin-left:auto;width:24px;height:24px;flex:0 0 auto;border-radius:99px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#dfe6f2;
+  font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.qbar-x:active{transform:scale(.94)}
+.qbar-form{display:flex;gap:5px}
+.qbar-form input{
+  flex:1 1 auto;min-width:0;font:inherit;font-size:12.5px;color:#fff;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+  border-radius:11px;padding:9px 10px;outline:none;
+  user-select:text;-webkit-user-select:text;
+}
+.qbar-form input::placeholder{color:rgba(255,255,255,.32)}
+.qbar-form input:focus{border-color:rgba(125,211,252,.6);background:rgba(125,211,252,.08)}
+.qbar-send{flex:0 0 auto;border:1px solid rgba(125,211,252,.55);background:rgba(125,211,252,.26);
+  color:#fff;font:inherit;font-size:12px;font-weight:800;padding:9px 12px;border-radius:11px;cursor:pointer}
+.qbar-send:active{transform:scale(.96)}
+.qbar-chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.qbar-chips::-webkit-scrollbar{display:none}
+.qchip{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;
+  font:inherit;font-size:11px;font-weight:800;color:#e7eefb;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.17);
+  padding:6px 10px;border-radius:99px;transition:.14s;touch-action:manipulation;
+}
+.qchip:active{transform:scale(.95)}
+.qchip.smoke{color:#d9f2ff;border-color:rgba(125,211,252,.46);background:rgba(125,211,252,.16)}
+.qchip.dice{color:#ffe9b8;border-color:rgba(255,214,140,.44);background:rgba(255,214,140,.13)}
+.qchip.bal{color:#e3dbff;border-color:rgba(167,139,250,.45);background:rgba(167,139,250,.15)}
+
+/* 채팅 시트 안 원터치 리액션 줄 */
+.cp-quick{display:flex;gap:5px;overflow-x:auto;padding:2px 12px 6px;scrollbar-width:none}
+.cp-quick::-webkit-scrollbar{display:none}
+.cp-quick[hidden]{display:none !important}
+
+/* ASMR방 리액션 버튼 (캔버스 터치는 놀이 그대로) */
+.smk-fab{
+  position:absolute;right:11px;z-index:22;display:none;cursor:pointer;
+  bottom:calc(166px + env(safe-area-inset-bottom));
+  height:34px;padding:0 12px 0 10px;border-radius:99px;
+  align-items:center;justify-content:center;gap:3px;
+  font:inherit;font-size:11.5px;font-weight:800;letter-spacing:-.1px;color:#d9f2ff;
+  border:1px solid rgba(125,211,252,.4);background:rgba(14,20,32,.74);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 8px 22px rgba(0,0,0,.42);touch-action:manipulation;
+}
+body[data-room="asmr"] .smk-fab{display:flex}
+.smk-fab:active{transform:scale(.93)}
+
+/* ═══════════ ② 도넛 연기 링 — 필터 꾹 누르기 게이지 ═══════════ */
+.lp-gauge{
+  position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;
+  z-index:6;pointer-events:none;border-radius:50%;opacity:0;transform:scale(.82);
+  transition:opacity .12s ease,transform .18s cubic-bezier(.2,1.2,.4,1);
+  background:conic-gradient(rgba(125,211,252,.95) calc(var(--p,0) * 1turn),rgba(255,255,255,.12) 0);
+  -webkit-mask:radial-gradient(circle,transparent 0 11px,#000 12px);
+  mask:radial-gradient(circle,transparent 0 11px,#000 12px);
+  filter:drop-shadow(0 0 6px rgba(125,211,252,.5));
+}
+.lp-gauge.on{opacity:1;transform:scale(1)}
+.lp-gauge.full{
+  background:conic-gradient(#ffe08a calc(var(--p,1) * 1turn),rgba(255,255,255,.14) 0);
+  filter:drop-shadow(0 0 10px rgba(255,206,110,.85));
+  animation:lpPulse .55s ease-in-out infinite;
+}
+@keyframes lpPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.lp-tip{
+  position:absolute;left:50%;top:-30px;transform:translateX(-50%);
+  font-size:9.5px;font-weight:800;white-space:nowrap;color:#d8f2ff;
+  background:rgba(8,16,28,.82);border:1px solid rgba(125,211,252,.34);
+  padding:3px 8px;border-radius:99px;pointer-events:none;opacity:0;transition:opacity .15s
+}
+.lp-tip.on{opacity:1}
+.lp-tip.full{color:#ffe9b8;border-color:rgba(255,214,140,.5);background:rgba(34,24,8,.86)}
+
+/* ═══════════ ②-2 다 피움 결과 카드 ═══════════ */
+.fin-card{
+  position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+  padding:22px;background:rgba(4,7,14,.55);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+.fin-card[hidden]{display:none !important}
+.fin-card.on{opacity:1;pointer-events:auto}
+.fin-box{
+  width:100%;max-width:304px;border-radius:22px;padding:20px 18px 16px;text-align:center;
+  background:linear-gradient(172deg,rgba(34,42,60,.985),rgba(13,18,29,.99));
+  border:1px solid rgba(255,255,255,.17);
+  box-shadow:0 26px 66px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.14);
+  transform:translateY(10px) scale(.97);transition:transform .24s cubic-bezier(.2,1.1,.4,1);
+}
+.fin-card.on .fin-box{transform:none}
+.fin-emoji{font-size:34px;line-height:1;filter:drop-shadow(0 6px 16px rgba(255,180,90,.32))}
+.fin-title{margin:9px 0 2px;font-size:17px;font-weight:900;letter-spacing:-.3px;color:#fff}
+.fin-sub{margin:0 0 14px;font-size:11.5px;font-weight:700;color:rgba(226,236,250,.62)}
+.fin-sub b{font-size:19px;font-weight:900;color:#bfe9ff;letter-spacing:.4px;
+  font-variant-numeric:tabular-nums;margin-left:5px}
+.fin-extra{display:flex;justify-content:center;gap:6px;margin:-6px 0 13px;flex-wrap:wrap}
+.fin-extra span{font-size:10px;font-weight:800;color:#ffe9b8;background:rgba(255,214,140,.14);
+  border:1px solid rgba(255,214,140,.34);border-radius:99px;padding:3px 9px}
+.fin-acts{display:flex;gap:8px}
+.fin-acts button{flex:1;height:44px;border-radius:13px;font-family:inherit;font-size:13.5px;
+  font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.07);color:#dbe4f2;transition:transform .12s,background .2s}
+.fin-acts button:active{transform:scale(.97)}
+.fin-acts .fin-again{flex:1.35;background:linear-gradient(180deg,rgba(125,211,252,.42),rgba(125,211,252,.2));
+  border-color:rgba(125,211,252,.6);color:#fff;box-shadow:0 8px 20px rgba(52,150,220,.26)}
+
+/* ═══════════ ③ 밸런스 게임 ═══════════ */
+.bal-dock{
+  position:absolute;left:11px;z-index:21;
+  bottom:calc(166px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:flex-start;
+}
+body.qbar-on .bal-dock{display:none}
+body.qbar-on .smk-fab{display:none !important}
+.bal-chip{
+  display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;
+  font:inherit;font-size:10.5px;font-weight:800;letter-spacing:-.1px;color:#e6dcff;
+  background:rgba(20,16,40,.72);border:1px solid rgba(167,139,250,.44);
+  padding:6px 10px;border-radius:99px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);touch-action:manipulation;transition:.15s;
+}
+.bal-chip .pc{color:#c9b8ff;font-variant-numeric:tabular-nums}
+.bal-chip:active{transform:scale(.96)}
+.bal-chip.on{background:rgba(167,139,250,.3);border-color:rgba(190,170,255,.7);color:#fff}
+.bal-card{
+  position:absolute;left:0;bottom:calc(100% + 7px);width:min(300px,calc(100vw - 30px));
+  border-radius:18px;padding:12px 13px 11px;
+  background:linear-gradient(178deg,rgba(30,26,52,.985),rgba(12,11,24,.99));
+  border:1px solid rgba(167,139,250,.36);
+  box-shadow:0 20px 52px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12);
+  transform:translateY(6px) scale(.98);opacity:0;transition:opacity .18s ease,transform .2s cubic-bezier(.2,1.1,.4,1);
+}
+.bal-card[hidden]{display:none !important}
+.bal-card.on{opacity:1;transform:none}
+.bal-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.bal-head b{font-size:11.5px;font-weight:900;letter-spacing:-.2px;color:#efe8ff}
+.bal-head em{font-style:normal;font-size:9px;font-weight:800;color:rgba(200,188,255,.72);
+  background:rgba(167,139,250,.16);border:1px solid rgba(167,139,250,.3);border-radius:99px;padding:1px 6px}
+.bal-x{margin-left:auto;width:22px;height:22px;flex:0 0 auto;border-radius:99px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#dfe6f2;
+  font-size:10px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+.bal-q{margin:0 0 9px;font-size:13px;font-weight:800;letter-spacing:-.2px;color:#fff;line-height:1.4}
+.bal-q span{color:rgba(200,188,255,.8);font-weight:800;margin:0 4px}
+.bal-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bal-opt{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:5px;
+  cursor:pointer;font:inherit;font-size:11.5px;font-weight:800;color:#e9e3ff;
+  border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.06);
+  padding:8px 9px;border-radius:11px;transition:.15s;touch-action:manipulation;text-align:left;
+  overflow:hidden;
+}
+.bal-opt .lb{position:relative;z-index:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bal-opt .pc{position:relative;z-index:1;font-variant-numeric:tabular-nums;color:#cbbdff;font-size:11px}
+.bal-opt::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);
+  background:linear-gradient(90deg,rgba(167,139,250,.4),rgba(125,211,252,.22));transition:width .45s cubic-bezier(.3,1,.4,1)}
+.bal-opt.mine{border-color:rgba(190,170,255,.72);box-shadow:0 0 0 1px rgba(190,170,255,.28) inset}
+.bal-opt.mine .pc{color:#fff}
+.bal-opt:active{transform:scale(.98)}
+.bal-meta{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:9.5px;font-weight:700;
+  color:rgba(214,206,240,.5)}
+.bal-meta span:last-child{margin-left:auto}
+.bal-empty{padding:6px 0 2px;font-size:10.5px;line-height:1.5;color:rgba(214,206,240,.55);font-weight:600}
+
+/* ═══════════ ③-2 주사위 버튼·등급 색 (채팅·방명록) ═══════════ */
+.cp-dice{
+  flex:0 0 auto;width:26px;height:26px;padding:0;display:flex;align-items:center;justify-content:center;
+  font-size:13px;line-height:1;border-radius:99px;cursor:pointer;
+  border:1px solid rgba(255,214,140,.4);background:rgba(255,214,140,.14);color:#ffe9b8;
+  touch-action:manipulation;transition:.15s;
+}
+.cp-dice:active{transform:scale(.93)}
+.cp-dice.cool{opacity:.5}
+.gb-dice{
+  flex:0 0 auto;width:30px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;
+  font-size:14px;line-height:1;border-radius:11px;cursor:pointer;
+  border:1px solid rgba(255,214,140,.4);background:rgba(255,214,140,.13);color:#ffe9b8;
+  touch-action:manipulation;transition:.15s;
+}
+.gb-dice:active{transform:scale(.94)}
+.gb-dice.cool{opacity:.5}
+
+.cp-msg .who.r-rare,.gb-nick.r-rare{color:#8ed3ff;text-shadow:0 0 8px rgba(125,211,252,.4)}
+.cp-msg .who.r-epic,.gb-nick.r-epic{color:#c4b5fd;text-shadow:0 0 9px rgba(167,139,250,.45)}
+.cp-msg .who.r-legend,.gb-nick.r-legend{
+  color:#ffd76a;font-weight:900;text-shadow:0 0 10px rgba(255,196,80,.7),0 0 20px rgba(255,170,40,.35);
+  animation:smkShine 2.1s ease-in-out infinite;
+}
+.gb-note.r-legend{border-color:rgba(255,214,120,.55);box-shadow:0 0 14px rgba(255,196,80,.25)}
+.gb-note.r-epic{border-color:rgba(167,139,250,.45)}
+.gb-note.r-rare{border-color:rgba(125,211,252,.42)}
+
+/* 좁은 화면 */
+@media (max-width:359px){
+  .smk-in{padding:8px 12px 9px}
+  .smk-txt{font-size:12px}
+  .bal-card{width:min(288px,calc(100vw - 24px))}
+  .qbar{left:7px;right:7px}
+}
+@media (max-height:640px){
+  .fin-box{padding:16px 15px 13px}
+  .bal-card{max-height:64vh;overflow:auto}
+}

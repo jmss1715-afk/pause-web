@@ -11,6 +11,8 @@ const MAX_TEXT = 70;
 const MAX_NICK = 12;
 
 const BAD = ['시발', '씨발', '병신', '개새끼', '좆', 'fuck', 'shit', '섹스', '야동', '카지노', '토토', '도박', '대출', '성인'];
+const VOTE_ROOM = 'vote:';
+const VOTE_LABEL = '⚖️ 밸런스 게임';
 const lastPost = new Map();          // 따뜻한 isolate 안에서만 쓰는 초간단 스로틀
 let statsCache = { at: 0, data: null };
 
@@ -100,6 +102,76 @@ async function readNotes(env, n) {
   });
 }
 
+/* ── ⚖️ 밸런스 게임 투표 (기존 chat_messages 재사용 · 1인 1표) ── */
+function voteQid(raw) {
+  return String(raw == null ? '' : raw).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+}
+function cleanVoter(raw) {
+  return String(raw == null ? '' : raw).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 40);
+}
+
+async function readVotes(env, qid, voter) {
+  const url = SB + '/rest/v1/chat_messages?select=content,nickname&room_id=eq.' +
+    encodeURIComponent(VOTE_ROOM + qid) + '&content=in.(A,B)&limit=5000';
+  const r = await fetch(url, { headers: sbHeaders(env) });
+  if (!r.ok) throw new Error('vote read ' + r.status);
+  const rows = await r.json().catch(() => []);
+  let A = 0, B = 0, mine = '';
+  for (const row of (Array.isArray(rows) ? rows : [])) {
+    if (!row) continue;
+    if (row.content === 'A') A++;
+    else if (row.content === 'B') B++;
+    if (voter && row.nickname === voter) mine = row.content;
+  }
+  return { A, B, mine };
+}
+
+async function onVoteGet(request, env, url) {
+  const qid = voteQid(url.searchParams.get('q'));
+  const voter = cleanVoter(url.searchParams.get('v'));
+  if (!qid) return json({ error: 'bad_q' }, 400);
+  const t = await readVotes(env, qid, voter);
+  return json({ ok: true, A: t.A, B: t.B, mine: t.mine || null });
+}
+
+async function onVotePost(request, env) {
+  if (!key(env)) return json({ error: 'server_not_ready' }, 503);
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: 'bad_json' }, 400); }
+  const qid = voteQid(body && body.q);
+  const c = body && body.c === 'B' ? 'B' : (body && body.c === 'A' ? 'A' : '');
+  const voter = cleanVoter(body && body.v);
+  if (!qid) return json({ error: 'bad_q' }, 400);
+  if (!c) return json({ error: 'bad_c' }, 400);
+  if (!voter) return json({ error: 'bad_v' }, 400);
+
+  const room = VOTE_ROOM + qid;
+  const sel = SB + '/rest/v1/chat_messages?select=id,content&room_id=eq.' +
+    encodeURIComponent(room) + '&nickname=eq.' + encodeURIComponent(voter) + '&limit=1';
+  const r0 = await fetch(sel, { headers: sbHeaders(env) });
+  const rows0 = r0.ok ? await r0.json().catch(() => []) : [];
+  const ex = Array.isArray(rows0) && rows0[0] ? rows0[0] : null;
+
+  if (ex) {
+    if (ex.content !== c) {
+      const r1 = await fetch(SB + '/rest/v1/chat_messages?id=eq.' + encodeURIComponent(ex.id), {
+        method: 'PATCH', headers: sbHeaders(env, 'return=minimal'), body: JSON.stringify({ content: c })
+      });
+      if (!r1.ok) return json({ error: 'vote_failed' }, 502);
+    }
+  } else {
+    const r2 = await fetch(SB + '/rest/v1/chat_messages', {
+      method: 'POST',
+      headers: sbHeaders(env, 'return=minimal'),
+      body: JSON.stringify([{ room_id: room, room_label: VOTE_LABEL, is_secret: false, nickname: voter, content: c }])
+    });
+    if (!r2.ok) return json({ error: 'vote_failed' }, 502);
+  }
+
+  const t = await readVotes(env, qid, voter);
+  return json({ ok: true, A: t.A, B: t.B, mine: c });
+}
+
 async function onGet(request, env, url) {
   const n = Math.max(1, Math.min(24, Number(url.searchParams.get('n')) || 18));
   const out = { ok: true, notes: [], stats: { total: 0, today: 0 } };
@@ -147,6 +219,30 @@ async function onPost(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/vote' || url.pathname === '/api/vote/') {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'access-control-allow-origin': url.origin,
+            'access-control-allow-methods': 'GET,POST,OPTIONS',
+            'access-control-allow-headers': 'content-type',
+            'access-control-max-age': '86400'
+          }
+        });
+      }
+      try {
+        if (request.method === 'GET') return await onVoteGet(request, env, url);
+        if (request.method === 'POST') {
+          const len = Number(request.headers.get('content-length') || 0);
+          if (len > 1200) return json({ error: 'too_large' }, 413);
+          return await onVotePost(request, env);
+        }
+        return json({ error: 'method' }, 405);
+      } catch (e) {
+        return json({ error: 'server', detail: String(e && e.message || e).slice(0, 120) }, 500);
+      }
+    }
     if (url.pathname === '/api/gb' || url.pathname === '/api/gb/') {
       if (request.method === 'OPTIONS') {
         return new Response(null, {
