@@ -341,9 +341,9 @@ button,.chip,.act,.sel,.qchip,.qbar-x,.qbar-send,.bal-chip,.bal-opt,.bal-x,
 .sb-btn,.cp-room,.cp-x,.cp-me,.gb-form button,.share-acts button,.share-x,
 .ditem,[role="button"]{
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-/* 입력창은 커서·선택을 허용한다 (전역 none 덮어쓰기) */
+/* 입력창은 커서·선택·붙여넣기 메뉴를 허용한다 (전역 none 덮어쓰기) */
 input,textarea,[contenteditable="true"]{
-  -webkit-touch-callout:none;-webkit-user-select:text;user-select:text}
+  -webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 
 /* 2) 100dvh — iOS 주소창이 접히고 펴져도 하단이 잘리지 않는다 */
 @supports (height:100dvh){
