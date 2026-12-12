@@ -78,9 +78,7 @@ body.v3-modal .smk-layer,
 body.v3-modal .bal-dock,
 body.v3-modal .smk-fab,
 body.v3-modal .qbar{display:none !important}
-/* 라이터 줄이 떠 있을 때 토스트가 그 글자를 가리지 않게 살짝 올린다 */
-body:has(.light-row.show) .toast{bottom:calc(154px + env(safe-area-inset-bottom))}
-body:has(.light-row.show).qbar-on .toast{bottom:calc(196px + env(safe-area-inset-bottom))}
+/* 알림 토스트는 상단으로 옮겨 라이터·필터 안내나 입력창을 가리지 않는다 (index.html .toast) */
 
 @media (prefers-reduced-motion:reduce){
   .smk{animation-duration:5s !important;animation-timing-function:ease-out}
@@ -98,7 +96,7 @@ body:has(.light-row.show).qbar-on .toast{bottom:calc(196px + env(safe-area-inset
   box-shadow:0 -10px 38px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);
   animation:qbarIn .2s cubic-bezier(.2,1,.4,1);
 }
-body.qbar-on .toast{bottom:calc(196px + env(safe-area-inset-bottom))}
+
 .qbar[hidden]{display:none !important}
 @keyframes qbarIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 .qbar-top{display:flex;align-items:center;gap:6px}
@@ -150,6 +148,17 @@ body.qbar-on .toast{bottom:calc(196px + env(safe-area-inset-bottom))}
 }
 body[data-room="asmr"] .smk-fab{display:flex}
 .smk-fab:active{transform:scale(.93)}
+
+/* ASMR방 버튼 묶음 — 💬 한 줄 입력바 열기 + 😮‍💨 스으읍 */
+.smk-fabs{position:absolute;right:11px;z-index:22;display:none;align-items:center;gap:6px;
+  bottom:calc(166px + env(safe-area-inset-bottom))}
+body[data-room="asmr"] .smk-fabs{display:flex}
+.smk-fabs .smk-fab{position:static;right:auto;bottom:auto}
+.smk-fab.chat{width:34px;padding:0;font-size:14.5px;justify-content:center;color:#e7f4ff;
+  border-color:rgba(255,255,255,.22);background:rgba(14,20,32,.74)}
+.smk-fab.chat.on{background:rgba(125,211,252,.3);border-color:rgba(125,211,252,.62);color:#fff}
+body.qbar-on .smk-fabs{display:none !important}
+body.v3-modal .smk-fabs{display:none !important}
 
 /* ═══════════ ② 도넛 연기 링 — 필터 꾹 누르기 게이지 ═══════════ */
 .lp-gauge{

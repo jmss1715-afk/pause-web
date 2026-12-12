@@ -11,7 +11,7 @@
   function ss(k, v) { try { localStorage.setItem('1min.' + k, String(v)); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
 
-  var bgPct = clamp(parseInt(ls('vol.bg', '32'), 10) || 0, 0, 100);
+  var bgPct = clamp(parseInt(ls('vol.bg', '23'), 10) || 0, 0, 100);   // 첫 방문 기본 배경음 23% (이어폰으로 들어와도 놀라지 않게)
   var sfxPct = clamp(parseInt(ls('vol.sfx', '85'), 10) || 0, 0, 100);
   var bgMute = ls('vol.bgm', '0') === '1';
   var sfxMute = ls('vol.sfxm', '0') === '1';
@@ -88,9 +88,9 @@
       '<div class="mix-card" role="dialog" aria-modal="false" aria-label="사운드 믹서">' +
       '<div class="mix-head"><b>🎚️ 사운드 믹서</b><button type="button" class="mix-x" id="mixX" aria-label="닫기">✕</button></div>' +
       '<div class="mix-row">' +
-      '<div class="mix-lbl"><span>🌊 배경 ASMR</span><em id="mixBgVal">32%</em></div>' +
+      '<div class="mix-lbl"><span>🌊 배경 ASMR</span><em id="mixBgVal">23%</em></div>' +
       '<div class="mix-ctrl"><button type="button" class="mix-mute" id="mixBgMute" aria-label="배경음 음소거">🔊</button>' +
-      '<input type="range" id="mixBg" min="0" max="100" step="1" value="32" aria-label="배경 ASMR 볼륨"></div>' +
+      '<input type="range" id="mixBg" min="0" max="100" step="1" value="23" aria-label="배경 ASMR 볼륨"></div>' +
       '</div>' +
       '<div class="mix-row">' +
       '<div class="mix-lbl"><span>✨ 효과음</span><em id="mixSfxVal">85%</em></div>' +

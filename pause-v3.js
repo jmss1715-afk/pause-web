@@ -328,10 +328,27 @@
     form.parentNode.insertBefore(row, form.nextSibling);
   }
 
-  /* ASMR방 — 캔버스(놀이)는 그대로 두고 옆에 리액션 버튼만 */
+  /* ASMR방 — 캔버스(놀이)는 그대로 두고 옆에 리액션 버튼 + 한 줄 입력바 바로 열기 */
   function buildAsmrFab() {
     var app = $('app');
     if (!app || $('v3Fab')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'smk-fabs';
+    wrap.id = 'v3Fabs';
+
+    var chat = document.createElement('button');
+    chat.type = 'button';
+    chat.className = 'smk-fab chat';
+    chat.id = 'v3AsmrChat';
+    chat.title = '💬 한 줄 입력바 열기';
+    chat.setAttribute('aria-label', '한 줄 입력바 열기');
+    chat.textContent = '💬';
+    chat.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (qbar && !qbar.hidden) hideQbar();
+      else showQbar(false);
+    });
+
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'smk-fab';
@@ -345,7 +362,9 @@
       if (Date.now() - pressT > 560) { showQbar(false); return; }
       say('스으읍');
     });
-    app.appendChild(b);
+    wrap.appendChild(chat);
+    wrap.appendChild(b);
+    app.appendChild(wrap);
   }
 
   /* 빈 배경 탭 */

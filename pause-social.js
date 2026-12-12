@@ -247,7 +247,7 @@
   var cpJoinForm = $('cpJoinForm'), cpJoinInput = $('cpJoinCode'), cpJoinCancel = $('cpJoinCancel');
   var cpSecretBar = $('cpSecretBar'), cpNote = $('cpNote');
   var cpCode = $('cpCode'), cpMembers = $('cpMembers'), cpCopy = $('cpCopy'), cpLeave = $('cpLeave');
-  var cpMe = $('cpMe'), cpGate = $('cpGate'), cpGateNick = $('cpGateNick'), cpGateDice = $('cpGateDice');
+  var cpMe = $('cpMe'), cpName = $('cpName'), cpGate = $('cpGate'), cpGateNick = $('cpGateNick'), cpGateDice = $('cpGateDice');
   var cpGateGo = $('cpGateGo'), cpGateTitle = $('cpGateTitle'), cpGateSub = $('cpGateSub');
   var cpGateClose = $('cpGateClose');
   var fbOpenBtn = $('fbOpen'), fbSheet = $('fbSheet'), fbCloseBtn = $('fbClose');
@@ -886,10 +886,29 @@
   }
 
   /* ── 닉네임 게이트 ── */
+  var TIER_ICON = [
+    { re: /^\[전설\]/, icon: '🟡', cls: 'r-legend' },
+    { re: /^\[에픽\]/, icon: '🟣', cls: 'r-epic' },
+    { re: /^\[레어\]/, icon: '🔵', cls: 'r-rare' }
+  ];
+  function nickTier(nick) {
+    var n = String(nick || '');
+    for (var i = 0; i < TIER_ICON.length; i++) {
+      if (TIER_ICON[i].re.test(n)) return { icon: TIER_ICON[i].icon, cls: TIER_ICON[i].cls, name: n.replace(TIER_ICON[i].re, '').trim() };
+    }
+    return { icon: '🙂', cls: '', name: n };
+  }
+  function paintNickBadge(el, nick, compact) {
+    if (!el) return;
+    var t = nickTier(nick);
+    el.textContent = t.icon + ' ' + (compact ? t.name : nick);
+    el.classList.remove('r-rare', 'r-epic', 'r-legend');
+    if (t.cls) el.classList.add(t.cls);
+    el.title = '내 닉네임 바꾸기 (' + nick + ')';
+  }
   function renderMe() {
-    if (!cpMe) return;
-    cpMe.textContent = '🙂 ' + nick;
-    cpMe.title = '내 닉네임 바꾸기 (' + nick + ')';
+    paintNickBadge(cpMe, nick, false);          // 상단 배지는 [전설] 까지 전부
+    paintNickBadge(cpName, nick, true);         // 입력창 옆은 등급 아이콘 + 이름만
   }
 
   function showGate(edit) {
@@ -933,12 +952,13 @@
       }
       toast('환영해요, ' + nick + ' 님 👋');
     } else {
-      addSystem('닉네임이 "' + nick + '"(으)로 바뀌었어요');
+      /* 닉네임 변경은 상단 토스트로만 — 채팅 로그를 시스템 줄로 어지럽히지 않는다 */
       toast('닉네임을 "' + nick + '"로 바꿨어요');
     }
   }
 
   if (cpMe) cpMe.addEventListener('click', function () { showGate(true); });
+  if (cpName) cpName.addEventListener('click', function () { showGate(true); });
   if (cpGateDice) cpGateDice.addEventListener('click', function () {
     var v = randomNick();
     if (cpGateNick) cpGateNick.value = v;
@@ -1121,7 +1141,7 @@
       renderMe();
       trackPresence();
       if (roomCh) { try { roomCh.track({ id: myId, nick: nick, at: Date.now() }); } catch (e) {} }
-      addSystem('닉네임이 "' + v + '"(으)로 바뀌었어요');
+      toast('닉네임을 "' + v + '"로 바꿨어요');
     });
     nickInput.addEventListener('blur', function () { if (!trimNick(nickInput.value)) nickInput.value = nick; });
   }
