@@ -316,3 +316,70 @@ body.qbar-on .smk-fab{display:none !important}
   .fin-box{padding:16px 15px 13px}
   .bal-card{max-height:64vh;overflow:auto}
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   ④ iOS Safari 실기기 방어 + 마감 (2026-12-12)
+   ─ 꾹 누르기/연타 중 텍스트 선택·돋보기·콜아웃 메뉴 차단
+   ─ 100dvh · env(safe-area-inset-*) 로 홈 인디케이터 회피
+   ─ 한 줄 입력바 뒤 비침 제거(불투명 + 강한 블러)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 1) 길게 눌러도 선택·돋보기·콜아웃이 뜨지 않는다 */
+html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+*{-webkit-touch-callout:none;-webkit-user-drag:none}
+img,svg,canvas,video{-webkit-user-drag:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 드래그·놀이 표면 — 스크롤/줌 제스처에 뺏기지 않는다 */
+.stage,.stick-box,.cig,.cig-filter,.lighter-wrap,.zippo,.z-wheel,.z-guard,
+.pack-stage,.box,.box-shell,.asmr-stage,#asmrCanvas,.waxpick,.waxpick-card,
+.cp-rooms,.cp-quick{ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none }
+.stage,.stick-box,.cig-filter,.lighter-wrap,.zippo,.z-wheel,.pack-stage,.box,
+.asmr-stage,#asmrCanvas{touch-action:none}
+/* 버튼·키캡·칩 — 더블탭 확대/선택 금지, 탭 지연 없음 */
+button,.chip,.act,.sel,.qchip,.qbar-x,.qbar-send,.bal-chip,.bal-opt,.bal-x,
+.smk-fab,.smk-fabs,.z-oil,.z-tone button,.fuel-choice button,.pickup button,
+.modes button,.flavors button,.asmr-modes button,.asmr-items button,
+.sb-btn,.cp-room,.cp-x,.cp-me,.gb-form button,.share-acts button,.share-x,
+.ditem,[role="button"]{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+/* 입력창은 커서·선택을 허용한다 (전역 none 덮어쓰기) */
+input,textarea,[contenteditable="true"]{
+  -webkit-touch-callout:none;-webkit-user-select:text;user-select:text}
+
+/* 2) 100dvh — iOS 주소창이 접히고 펴져도 하단이 잘리지 않는다 */
+@supports (height:100dvh){
+  html,body{height:100dvh;min-height:0}
+  .app{height:100dvh;min-height:0}
+}
+@supports (max-height:100dvh){
+  .chat-panel{max-height:min(66dvh,480px)}
+  .design-list{max-height:60dvh}
+  .gb-notes{max-height:min(46dvh,300px)}
+  .pack-stage{max-height:46dvh}
+  .bal-card{max-height:min(64vh,100dvh - 90px)}
+  .waxpick-card{max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+}
+
+/* 3) 홈 인디케이터(safe-area) — 입력바·채팅 시트·방명록 */
+.qbar{bottom:calc(9px + env(safe-area-inset-bottom))}
+.chat-panel{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.cp-log{-webkit-overflow-scrolling:touch}
+.sheet{padding:16px;padding-top:calc(16px + env(safe-area-inset-top));
+  padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.share-modal{padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.waxpick{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+
+/* 4) 한 줄 입력바 — 뒤쪽 하단 버튼(기름 채우기 등)이 비쳐 보이지 않게 단단히 */
+.qbar{
+  background:linear-gradient(180deg,rgba(18,25,39,.995),rgba(6,9,16,1));
+  -webkit-backdrop-filter:blur(24px) saturate(1.18);
+  backdrop-filter:blur(24px) saturate(1.18);
+  box-shadow:0 -14px 46px rgba(0,0,0,.66),0 1px 0 rgba(255,255,255,.06) inset;
+  border-color:rgba(255,255,255,.19);
+}
+.qbar-chips{background:transparent}
+
+/* 5) iOS 는 16px 미만 입력창에 포커스하면 화면을 확대한다 — 레이아웃이 밀리지 않게 */
+@media (pointer:coarse){
+  .qbar-form input,.cp-form input,.gb-form input,
+  .fb-form input,.fb-form textarea,.cp-join input{font-size:16px;line-height:1.25}
+}

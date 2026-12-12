@@ -1,0 +1,16 @@
+{
+  "name": "1분 휴식 · 1MIN — 무료 ASMR 웹 쉼터",
+  "short_name": "1분 휴식",
+  "description": "설치 없이 브라우저에서 바로 즐기는 무료 ASMR 웹 쉼터. 웹 왁뿌볼, 온라인 뽁뽁이, 기계식 키보드 타건음, 꿀슬라임, 지포 라이터 소리, 불멍·빗소리와 익명 방명록까지.",
+  "lang": "ko-KR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070a12",
+  "theme_color": "#0a0e1c",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

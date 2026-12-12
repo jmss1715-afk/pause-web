@@ -239,9 +239,26 @@
   }
   primeExisting();
 
+  var primed = false;
   function unlock() {
     var c = ensure();
-    if (c && c.state !== 'running') { try { c.resume(); } catch (e) {} }
+    if (!c) return;
+    if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+    /* iOS Safari 첫 탭 해금 — 무음 1샘플 버퍼를 한 번 재생해 두면
+       이후 터치부터 효과음이 지연·차단 없이 바로 난다. */
+    if (!primed) {
+      primed = true;
+      try {
+        var b = c.createBuffer(1, 1, 22050);
+        var s = c.createBufferSource();
+        var g = c.createGain();
+        g.gain.value = 0;
+        s.buffer = b;
+        s.connect(g);
+        g.connect(c.destination);
+        s.start(0);
+      } catch (e) {}
+    }
   }
   ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach(function (t) {
     try { document.addEventListener(t, unlock, { capture: true, passive: true }); }
