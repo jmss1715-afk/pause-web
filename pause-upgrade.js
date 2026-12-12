@@ -111,6 +111,31 @@
     var b = $('asmrRoom');
     return !!(b && !b.hidden);
   }
+
+  /* 도넛은 '지금 피우고 있는 상태'에서만 나간다 —
+     불이 안 붙었거나, 다 탔거나, 떨어뜨렸거나, 전면 시트가 열려 있으면 발사하지 않는다. */
+  var BLOCK_SEL = '.sheet.open,.pack.open,.cart.open,.oil.open,.share-modal.on,' +
+    '.stay-modal.open,.fin-card.on,.melon-modal.on,.mix-sheet.open,.waxpick:not([hidden])';
+  function puffState() {
+    try { return (window.__pausePuffProto && window.__pausePuffProto.state()) || null; } catch (e) { return null; }
+  }
+  function overlayOpen() {
+    try { return !!document.querySelector(BLOCK_SEL); } catch (e) { return false; }
+  }
+  function donutGate() {
+    var s = puffState();
+    if (isAsmr()) return { ok: false, msg: '' };                       // ASMR방에서는 담배 연기 자체가 없다
+    if (!s || !s.mode) return { ok: false, msg: '' };                 // 상태를 모르면 아무것도 내보내지 않는다
+    if (s.mode === 'cig') {
+      if (s.dropped) return { ok: false, msg: '떨어진 담배를 먼저 주워줘 🫳' };
+      if (!s.lit) return { ok: false, msg: '먼저 담배에 불을 붙여봐 🔥' };
+      if (!(s.remain > 0)) return { ok: false, msg: '다 탔어! 📦 새 개비부터' };
+    } else if (!(s.remain > 0)) {
+      return { ok: false, msg: s.mode === 'vape' ? '액상 다 썼어 · 새 포드부터 🧊' : '한 대 끝 · 새 카트리지부터 🌿' };
+    }
+    if (overlayOpen()) return { ok: false, msg: '' };
+    return { ok: true, msg: '' };
+  }
   function ring(opts, msg) {
     if (typeof window.__1MIN_RING !== 'function') return;
     window.__1MIN_RING(opts);
@@ -124,6 +149,19 @@
   }
   function emitByDrag(dy) {
     if (Math.abs(dy) < 26) return;
+    var gate = donutGate();
+    if (!gate.ok) {
+      if (gate.msg) {
+        var t = $('toast');
+        if (t) {
+          t.textContent = gate.msg;
+          t.className = 'toast show';
+          clearTimeout(window.__ringToastT);
+          window.__ringToastT = setTimeout(function () { t.className = 'toast'; }, 1700);
+        }
+      }
+      return;
+    }
     if (dy > 0) {
       // 위 → 아래 : 작고 빠른 도넛
       ring({ sm: .60, grow: 56, rise: 1.95, slow: .78, fast: 1 }, '휙— 작고 빠른 도넛! ⭕');

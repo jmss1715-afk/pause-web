@@ -56,7 +56,8 @@
   /* 전면 시트·모달이 열려 있으면 연기 말풍선은 띄우지 않는다
      (왁뿌볼 고르기·새 갑·포드 팩·기름·방명록·건의함·공유·순위·사운드 믹서·내 결과 카드) */
   var MODAL_SEL = '.waxpick:not([hidden]),.sheet.open,.pack.open,.cart.open,.oil.open,' +
-    '.share-modal.on,.stay-modal.on,.stay-modal:not([hidden]),.fin-card.on,.melon-modal.on,.mix-sheet.open';
+    '.share-modal.on,.stay-modal.on,.stay-modal:not([hidden]),.fin-card.on,.melon-modal.on,.mix-sheet.open,' +
+    '.drawer.open';
   function modalOpen() {
     try { return !!document.querySelector(MODAL_SEL); } catch (e) { return false; }
   }
@@ -401,6 +402,18 @@
      ② 도넛 연기 링 — 필터 꾹 누르기
      ═══════════════════════════════════════════════════════════ */
   var HOLD_MS = 1500;
+  /* 도넛 게이지는 '지금 피우고 있는 상태'에서만 의미가 있다.
+     누르는 도중에 담배가 다 타거나, 방이 바뀌거나, 전면 시트가 열리면 게이지를 즉시 접고 발사하지 않는다. */
+  function donutState() {
+    if (roomName() !== 'smoke') return { ok: false, why: 'room' };
+    if (modalOpen()) return { ok: false, why: 'modal' };
+    var s = puffState();
+    if (s.mode !== 'cig') return { ok: false, why: 'mode' };
+    if (s.dropped) return { ok: false, why: 'dropped' };
+    if (!s.lit) return { ok: false, why: 'unlit' };
+    if (!(s.remain > 0)) return { ok: false, why: 'empty' };
+    return { ok: true, why: '' };
+  }
   function bindDonut() {
     var filter = $('cigFilter');
     if (!filter) return;
@@ -423,6 +436,7 @@
     }
     function tick() {
       if (!st.on) return;
+      if (!donutState().ok) { stop(); return; }      // 상태가 깨지면 게이지를 즉시 접는다
       var p = Math.min(1, (Date.now() - st.t0) / HOLD_MS);
       gauge.style.setProperty('--p', p.toFixed(3));
       if (p >= 1 && !st.full) {
@@ -438,7 +452,7 @@
     filter.addEventListener('pointerdown', function (e) {
       if (roomName() !== 'smoke') return;
       var s = puffState();
-      if (s.mode !== 'cig' || !s.lit || s.dropped) return;
+      if (s.mode !== 'cig' || !s.lit || s.dropped || !(s.remain > 0) || modalOpen()) return;
       st.on = true; st.t0 = Date.now(); st.x = e.clientX; st.y = e.clientY;
       st.moved = 0; st.full = false;
       gauge.classList.add('on');
@@ -455,7 +469,8 @@
 
     window.addEventListener('pointerup', function () {
       if (!st.on) return;
-      var held = Date.now() - st.t0, ok = st.full && st.moved < 30 && held >= HOLD_MS;
+      var held = Date.now() - st.t0;
+      var ok = st.full && st.moved < 30 && held >= HOLD_MS && donutState().ok;
       stop();
       if (ok) fireDonut();
     }, true);

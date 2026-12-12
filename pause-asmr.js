@@ -3326,6 +3326,7 @@
       }
     };
   })();
+  try { window.__1MIN_SLIME = SLIME; } catch (e) {}
   try { window.__1MIN_WAX = WAX; } catch (e) {}
 
   /* ═══════════════════════════════════════════════════════════
@@ -3339,7 +3340,7 @@
       big:     { cols: 5, r: 1.00, tint: ['#e8f6ff', '#bfe4ff'] },
       mini:    { cols: 9, r: 1.00, tint: ['#f2ecff', '#d8ccff'] }
     };
-    var S = { type: 'classic', cells: [], popped: 0, total: 0, rings: [], bits: [],
+    var S = { type: 'classic', cells: [], popped: 0, total: 0, rings: [], bits: [], popMarks: [],
               seed: 1, lastPop: 0, wx: 0, wy: 0, drag: false, rows: 0, cols: 0, step: 0 };
     var sheet = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -3361,12 +3362,16 @@
       sheet.x = (cw - sheet.w) / 2;
       sheet.y = topPad + (availH - sheet.h) / 2;
       S.rows = rows; S.cols = cols; S.step = step; S.rr = step * .44 * t.r;
-      resetCells(true);
+      resetCells(true, true);       // 주소창 접힘·회전으로 판 크기가 바뀌어도 터뜨린 칸은 그대로
     }
 
-    function resetCells(silent) {
+    function resetCells(silent, keepPops) {
       var t = type();
       var step = S.step || 12;
+      /* 터뜨린 자리는 판(시트) 안 비율 좌표로 기억해 둔다 —
+         주소창이 접혀 판 높이가 바뀌어도 터뜨린 기포가 되살아나지 않는다 */
+      var marks = keepPops ? S.popMarks.slice() : [];
+      if (!keepPops) S.popMarks = [];
       S.cells = [];
       S.popped = 0;
       S.rings = []; S.bits = [];
@@ -3381,6 +3386,18 @@
         }
       }
       S.total = S.cells.length;
+      if (marks.length) {
+        /* 비율 좌표를 가장 가까운 칸 하나로 스냅한다 (중복 없이 정확히 되살리지 않는다) */
+        for (var mk = 0; mk < marks.length; mk++) {
+          var rx2 = Math.round(marks[mk].u * S.cols - .5);
+          var ry2 = Math.round(marks[mk].v * S.rows - .5);
+          if (rx2 < 0 || ry2 < 0 || rx2 >= S.cols || ry2 >= S.rows) continue;
+          var c2 = S.cells[ry2 * S.cols + rx2];
+          if (!c2 || c2.pop) continue;
+          c2.pop = performance.now() - 1000;   // 이미 터진 칸
+          S.popped++;
+        }
+      }
       S.seed = Math.random() * 100;
       if (!silent) play('bubbleSheet', .5);
     }
@@ -3393,6 +3410,10 @@
       if (cell.pop) return false;
       cell.pop = performance.now();
       S.popped++;
+      if (sheet.w > 0 && sheet.h > 0) {
+        S.popMarks.push({ u: (cell.x - sheet.x) / sheet.w, v: (cell.y - sheet.y) / sheet.h });
+        if (S.popMarks.length > 400) S.popMarks.shift();
+      }
       S.rings.push({ x: cell.x, y: cell.y, r: cell.r, t: 0, max: .30 });
       // 필름 부스러기
       var n = 3 + Math.floor(Math.random() * 3);
@@ -3444,6 +3465,8 @@
       S.type = id;
       picks.bubble = i;
       store('asmr.bubble', i);
+      S.cells = [];                     // 판 종류를 바꾸면 새 시트 (터뜨린 자리 승계 없음)
+      S.popMarks = [];
       layout();
       play('bubbleSheet', .5);
       updateHint();
@@ -3614,9 +3637,15 @@
       layout: layout, reset: reset, pick: pick, up: up, update: update, draw: draw,
       down: down, moveAt: moveAt,
       remaining: remaining, total: function () { return S.total; },
+      state: function () {
+        return { type: S.type, total: S.total, popped: S.popped, left: remaining(),
+                 rows: S.rows, cols: S.cols, drag: S.drag,
+                 step: S.step, sx: sheet.x, sy: sheet.y, sw: sheet.w, sh: sheet.h };
+      },
       label: function () { return ITEMS.bubble[picks.bubble] ? ITEMS.bubble[picks.bubble].n : '뽁뽁이'; }
     };
   })();
+  try { window.__1MIN_BUBBLE = BUBBLE; } catch (e) {}
 
   /* ═══════════════════════════════════════════════════════════
      ⌨️ 기계식 키보드 — 청축 / 적축 / 갈축 타건
@@ -3835,9 +3864,15 @@
     return {
       layout: layout, reset: reset, shuffle: shuffle, pick: pick,
       down: down, moveAt: moveAt, up: up, update: update, draw: draw,
+      state: function () {
+        var d = 0;
+        for (var i = 0; i < S.keys.length; i++) if (S.keys[i].down) d++;
+        return { type: S.type, keys: S.keys.length, down: d, pressed: !!S.pressed };
+      },
       label: function () { return '⌨️ ' + axis().label; }
     };
   })();
+  try { window.__1MIN_KEYS = KEYS; } catch (e) {}
 
   /* ── 모드 디스패치 ────────────────────────────────────── */
   var cur = null;
@@ -3851,6 +3886,7 @@
 
   function setMode(m, silent) {
     if (['wax', 'slime', 'bubble', 'keys'].indexOf(m) < 0) return;
+    if (m !== mode) resetPointers();
     mode = m;
     store('asmr.mode', m);
     var tabs = document.querySelectorAll('#asmrModes button');
@@ -4005,8 +4041,16 @@
   }
 
   /* ── 포인터 ──────────────────────────────────────────── */
-  var pt = { id: null, down: false, x: 0, y: 0, moved: 0 };
+  var pt = { id: null, down: false, x: 0, y: 0, moved: 0, mode: null };
   var holdTimer = 0;
+  /* 손을 떼지 않은 채 방·모드를 바꿔도 엉뚱한 놀이가 눌린 채 남지 않게 한다 */
+  function resetPointers() {
+    pt.down = false; pt.id = null; pt.mode = null;
+    try { WAX.up(); } catch (e) {}
+    try { SLIME.up(); } catch (e) {}
+    try { BUBBLE.up(); } catch (e) {}
+    try { KEYS.up(); } catch (e) {}
+  }
   function local(e) {
     var r = cv.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -4015,7 +4059,7 @@
     if (room !== 'asmr' || !cur) return;
     unlockAudio();
     var p = local(e);
-    pt.down = true; pt.id = e.pointerId; pt.x = p.x; pt.y = p.y; pt.moved = 0;
+    pt.down = true; pt.id = e.pointerId; pt.x = p.x; pt.y = p.y; pt.moved = 0; pt.mode = mode;
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
     if (mode === 'wax') WAX.down(p.x, p.y);
@@ -4030,23 +4074,26 @@
     pt.moved += d;
     pt.x = p.x; pt.y = p.y;
     e.preventDefault();
-    if (mode === 'slime') SLIME.moveAt(p.x, p.y);
-    else if (mode === 'bubble') BUBBLE.moveAt(p.x, p.y);
-    else if (mode === 'keys') KEYS.moveAt(p.x, p.y);
-    else if (mode === 'wax') WAX.move(p.x, p.y);
+    var m = pt.mode || mode;          // 누르기 시작한 놀이로 계속 보낸다
+    if (m === 'slime') SLIME.moveAt(p.x, p.y);
+    else if (m === 'bubble') BUBBLE.moveAt(p.x, p.y);
+    else if (m === 'keys') KEYS.moveAt(p.x, p.y);
+    else if (m === 'wax') WAX.move(p.x, p.y);
   }
   function onUp(e) {
     if (!pt.down) return;
-    pt.down = false; pt.id = null;
-    if (mode === 'wax') WAX.up();
-    else if (mode === 'slime') SLIME.up();
-    else if (mode === 'bubble') BUBBLE.up();
-    else if (mode === 'keys') KEYS.up();
+    var m = pt.mode || mode;
+    pt.down = false; pt.id = null; pt.mode = null;
+    if (m === 'wax') WAX.up();
+    else if (m === 'slime') SLIME.up();
+    else if (m === 'bubble') BUBBLE.up();
+    else if (m === 'keys') KEYS.up();
   }
 
   /* ── 방 전환 ─────────────────────────────────────────── */
   function setRoom(r, silent) {
     room = r === 'asmr' ? 'asmr' : 'smoke';
+    resetPointers();
     window.__1MIN_ROOM = room;                 // 담배방 캔버스 루프가 숨은 화면을 그리지 않게
     document.body.setAttribute('data-room', room);
     if (app) app.setAttribute('data-room', room);
