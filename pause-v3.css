@@ -383,3 +383,11 @@ input,textarea,[contenteditable="true"]{
   .qbar-form input,.cp-form input,.gb-form input,
   .fb-form input,.fb-form textarea,.cp-join input{font-size:16px;line-height:1.25}
 }
+
+/* 6) 한 줄 입력바가 올라오면 그 아래 깔리던 하단 안내줄(불 붙이기·새 개비·기름)은
+      잘린 채 보이지 않게 잠시 숨긴다 — 입력바가 화면의 유일한 하단 면이 된다 */
+body.qbar-on .bottom,
+body.qbar-on .light-row,
+body.qbar-on .pickup,
+body.qbar-on .fuel-choice{
+  opacity:0 !important;pointer-events:none !important;transition:opacity .16s ease}
