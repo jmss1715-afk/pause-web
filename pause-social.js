@@ -43,12 +43,67 @@
   }
   var myId = uuid();
 
+  /* ── 운영자 · 테스트 기기 구분 (방문 통계에서 제외/분리) ─────────────
+     · https://1min-rest.pages.dev/?admin=1  → 이 기기를 '운영자 기기'로 등록
+       (등록 뒤로는 주소에 ?admin=1 이 없어도 계속 적용 · localStorage + 쿠키 365일)
+     · ?admin=0  → 등록 해제 (다시 일반 방문자로 집계)
+     · ?test=1 · navigator.webdriver · 헤드리스 · 로컬 파일 실행
+       → 방문 기록·실시간 접속·머문 시간·메로나 클릭을 아예 보내지 않는다
+     · 닉네임이 '운영자' / 'AS중' 이면 그때도 운영자로 본다
+     운영자 기기 방문은 visitor_id 를 v-op- 로 남겨 두어 운영자 통계에서
+     '운영자·테스트 제외'로 따로 세고, 일반 방문 수치에는 넣지 않는다. */
+  var OP_LS = 'pause.op', OP_CK = 'pause_op';
+  function opGet() {
+    try { if (localStorage.getItem(OP_LS) === '1') return true; } catch (e) {}
+    return ckGet(OP_CK) === '1';
+  }
+  function opSet(on) {
+    try {
+      if (on) localStorage.setItem(OP_LS, '1');
+      else localStorage.removeItem(OP_LS);
+    } catch (e) {}
+    if (on) ckSet(OP_CK, '1');
+    else { try { document.cookie = OP_CK + '=; path=/; max-age=0'; } catch (e) {} }
+  }
+  var AUTO_TEST = (function () {
+    try {
+      if (navigator.webdriver === true) return true;
+      if (/Headless|PhantomJS|Puppeteer|Playwright/i.test(navigator.userAgent || '')) return true;
+      if (location.protocol === 'file:') return true;                       // 로컬 파일로 연 검증
+      if (/^\/(workspace|Users|home)\//.test(location.pathname || '')) return true;
+    } catch (e) {}
+    return false;
+  })();
+  var qTest = false, qAdmin = '';
+  try {
+    var qs = new URLSearchParams(location.search || '');
+    qTest = qs.get('test') === '1';
+    qAdmin = qs.get('admin') || '';
+  } catch (e) {
+    qTest = /[?&]test=1/.test(location.search || '');
+    qAdmin = (/[?&]admin=(\w+)/.exec(location.search || '') || [])[1] || '';
+  }
+  var TEST_MODE = AUTO_TEST || qTest;
+  var OP_MODE = opGet();
+  if (qAdmin === '1' && !OP_MODE) { OP_MODE = true; opSet(true); }
+  if (qAdmin === '0' && OP_MODE) { OP_MODE = false; opSet(false); }
+  function isOperatorNow() {
+    return OP_MODE || nick === '운영자' || nick === 'AS중';
+  }
+
   /* ── 방문자 익명 ID (브라우저에 계속 남음) + 탭 세션 ID ── */
   var visitorId = read('visitor', '');
-  if (!visitorId || visitorId.length < 8) {
+  if (!visitorId || visitorId.length < 8 || /^v-op-/.test(visitorId)) {
     visitorId = 'v-' + uuid().replace(/[^a-z0-9-]/gi, '').slice(0, 28);
     save('visitor', visitorId);
   }
+  /* 운영자 기기용 ID — 통계에서 이 접두사(v-op-)를 보고 분리한다 */
+  var opVisitorId = read('visitorOp', '');
+  if (!/^v-op-[a-z0-9]{8,}$/i.test(opVisitorId)) {
+    opVisitorId = 'v-op-' + uuid().replace(/[^a-z0-9]/gi, '').slice(0, 22);
+    save('visitorOp', opVisitorId);
+  }
+  function statVisitorId() { return isOperatorNow() ? opVisitorId : visitorId; }
   var sessionId = '';
   try {
     sessionId = sessionStorage.getItem('pause.sid') || '';
@@ -90,15 +145,94 @@
     return (a && a.getAttribute('data-scene')) || '';
   }
 
-  /* ── 닉네임 ── */
+  /* ── 닉네임 ──
+     같은 기기·같은 브라우저로 다시 들어오면(저녁이든 다음 날이든) 그대로 유지된다.
+     localStorage + 쿠키(365일) + (미니앱) 앱 저장소 세 곳에 함께 남기고,
+     읽을 때는 있는 것을 그대로 쓴다. 저장된 값이 있으면 절대 새로 뽑지 않는다. */
+  var NICK_LS = 'pause.nick', NICK_CONF_LS = 'pause_nick_confirmed';
+  var NICK_CK = 'pause_nick', NICK_CONF_CK = 'pause_nick_confirmed';
+  var MiniStore = (function () {
+    try {
+      if (window.pickleMiniApp && typeof window.pickleMiniApp.get === 'function' &&
+          typeof window.pickleMiniApp.set === 'function') return window.pickleMiniApp;
+    } catch (e) {}
+    return null;
+  })();
+  function ckGet(n) {
+    try {
+      var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    } catch (e) { return ''; }
+  }
+  function ckSet(n, v) {
+    try {
+      document.cookie = n + '=' + encodeURIComponent(v) +
+        '; path=/; max-age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) {}
+  }
+  var NickStore = {
+    /* 저장된 닉네임: localStorage → 쿠키 → 앱 저장소 순 (동기) */
+    get: function () {
+      var v = '';
+      try { v = localStorage.getItem(NICK_LS) || ''; } catch (e) {}
+      if (v) return v;
+      v = ckGet(NICK_CK);
+      if (v) { try { localStorage.setItem(NICK_LS, v); } catch (e) {} return v; }
+      return '';
+    },
+    confirmed: function () {
+      try { if (localStorage.getItem(NICK_CONF_LS) === '1') return true; } catch (e) {}
+      if (ckGet(NICK_CONF_CK) === '1') {
+        try { localStorage.setItem(NICK_CONF_LS, '1'); } catch (e) {}
+        return true;
+      }
+      return false;
+    },
+    /* 확정/변경 즉시 세 곳에 함께 저장 */
+    set: function (v, confirmed) {
+      try { localStorage.setItem(NICK_LS, v); } catch (e) {}
+      ckSet(NICK_CK, v);
+      if (confirmed) {
+        try { localStorage.setItem(NICK_CONF_LS, '1'); } catch (e) {}
+        ckSet(NICK_CONF_CK, '1');
+      }
+      try {
+        if (MiniStore) {
+          MiniStore.set(NICK_LS, String(v));
+          if (confirmed) MiniStore.set(NICK_CONF_LS, '1');
+        }
+      } catch (e) {}
+    },
+    /* localStorage 가 비어 있는데 앱 저장소에만 남아 있던 경우 비동기 복원 */
+    recover: function (cb) {
+      if (!MiniStore) return;
+      try {
+        var r = MiniStore.get(NICK_LS);
+        if (r && typeof r.then === 'function') r.then(cb);
+        else if (typeof r === 'string') cb(r);
+      } catch (e) {}
+    }
+  };
+
   var NICK_A = ['쉼표', '한모금', '밤바다', '벚꽃잎', '은하수', '라이터', '연기', '새벽', '갈대', '불멍', '고요', '별밤'];
   function randomNick() {
     return NICK_A[Math.floor(Math.random() * NICK_A.length)] + (10 + Math.floor(Math.random() * 90));
   }
-  var nick = trimNick(read('nick', '')) || randomNick();
-  save('nick', nick);
-  // 닉네임을 직접 확정했는지 (확정 전에는 채팅 입력 대신 닉네임 게이트)
-  var nickConfirmed = readRaw('pause_nick_confirmed', '') === '1';
+  var nickConfirmed = NickStore.confirmed();
+  var storedNick = trimNick(NickStore.get());
+  var nick = storedNick || randomNick();       // 저장된 닉네임이 있으면 그대로
+  if (!storedNick) NickStore.set(nick, nickConfirmed);   // 처음 뽑은 이름도 즉시 세 곳에 남긴다
+  // 앱 저장소에만 남아 있던 이름 복원 (localStorage 가 비워진 웹뷰 대비)
+  NickStore.recover(function (v) {
+    v = trimNick(v);
+    if (!v || v === nick) return;
+    if (nickConfirmed) return;                 // 이미 확정된 이름이 있으면 덮어쓰지 않는다
+    nick = v;
+    if (nickInput) nickInput.value = v;
+    NickStore.set(v, true);
+    nickConfirmed = true;
+    try { renderMe(); } catch (e) {}
+  });
   var gateEditing = false;
 
   /* ── 요소 ── */
@@ -137,7 +271,7 @@
   var ROOMS = [
     { id: 'global', e: '💬', n: '전체대화' },
     { id: 'asmr',   e: '🎧', n: 'ASMR·힐링방' },
-    { id: 'chill',  e: '🫧', n: '왁뿌·피젯방' },
+    { id: 'chill',  e: '🫧', n: '왁뿌·슬라임방' },
     { id: 'design', e: '🎨', n: '디자인팀' },
     { id: 'pr',     e: '📣', n: '홍보팀' },
     { id: 'sales',  e: '💼', n: '영업팀' },
@@ -253,10 +387,11 @@
   var hbTimer = null;
 
   function logVisit() {
+    if (TEST_MODE) return;                        // 테스트·자동화 접속은 기록하지 않는다
     if (!client || !oncePerTab('visited')) return;
     try {
       client.from('page_visits').insert([{
-        visitor_id: visitorId,
+        visitor_id: statVisitorId(),
         referrer: referrerLabel(),
         device_type: deviceType(),
         user_agent_short: uaShort(),
@@ -267,6 +402,7 @@
 
   function beat() {
     if (!client) return;
+    if (TEST_MODE || isOperatorNow()) return;      // 운영자·테스트 기기는 실시간 동접·머문 시간에서 빼둔다
     try {
       client.rpc('live_touch', {
         p_session_id: sessionId,
@@ -347,6 +483,7 @@
 
   function staySync() {
     if (!client) return;
+    if (TEST_MODE || isOperatorNow()) return;      // 운영자 기기는 오늘의 휴식 순위에 넣지 않는다
     if (stayBusy) { stayQueued = true; return; }
     stayBusy = true;
     try {
@@ -779,8 +916,7 @@
     var v = trimNick(raw) || randomNick();
     var first = !nickConfirmed;
     nick = v;
-    save('nick', v);
-    saveRaw('pause_nick_confirmed', '1');
+    NickStore.set(v, true);          // localStorage + 쿠키(365일) + 앱 저장소에 즉시
     nickConfirmed = true;
     if (nickInput) nickInput.value = v;
     staySync();
@@ -978,9 +1114,9 @@
   if (nickInput) {
     nickInput.value = nick;
     nickInput.addEventListener('change', function () {
-      var v = trimNick(nickInput.value) || randomNick();
-      nick = v; nickInput.value = v; save('nick', v);
-      saveRaw('pause_nick_confirmed', '1');
+      var v = trimNick(nickInput.value) || NickStore.get() || randomNick();
+      nick = v; nickInput.value = v;
+      NickStore.set(v, true);
       nickConfirmed = true;
       renderMe();
       trackPresence();
@@ -1114,6 +1250,7 @@
   function recordMelona() {
     try {
       if (!client) return;
+      if (TEST_MODE || isOperatorNow()) return;
       client.from('melona_clicks').insert([{
         visitor_id: visitorId,
         device_type: deviceType(),
@@ -1153,6 +1290,10 @@
   updateEmpty();
   renderMe();
   showTip();
+
+  /* 운영자 기기 등록/해제를 방금 누른 경우에만 알려 준다 */
+  if (qAdmin === '1') toast('🛠️ 이 기기를 운영자 기기로 등록했어요 · 방문 통계에 잡히지 않아요');
+  else if (qAdmin === '0') toast('👀 운영자 기기 등록을 해제했어요 · 다시 방문 통계에 집계돼요');
 
   initBackend();
   setCount(0);

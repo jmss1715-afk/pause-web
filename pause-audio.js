@@ -14,19 +14,55 @@
   var proto = window.HTMLMediaElement && window.HTMLMediaElement.prototype;
   if (!proto || !proto.play) return;
 
-  var ctx = null, master = null;
+  var ctx = null, master = null, limiter = null;
   var buffers = {}, loading = {}, order = [], MAX_BUF = 72;
   var live = [];
+
+  /* 디코딩 대기열 — 진입 순간에 100개를 한꺼번에 디코딩하지 않는다.
+     한 번에 2개까지만, 유휴 시간(requestIdleCallback)에 나눠서 처리. */
+  var dq = [], dqSeen = {}, decoding = 0, MAX_CONC = 2;
+  var idle = (window.requestIdleCallback || function (f) { return setTimeout(f, 16); });
 
   function ensure() {
     if (ctx) return ctx;
     try {
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 1;
-      master.connect(ctx.destination);
+      master.gain.value = 0.92;
+      /* 겹쳐 재생될 때 찢어지지 않게 소프트 리미터를 둔다 */
+      try {
+        limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -6;
+        limiter.knee.value = 8;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.22;
+        master.connect(limiter);
+        limiter.connect(ctx.destination);
+      } catch (e) {
+        master.connect(ctx.destination);
+      }
     } catch (e) { ctx = null; }
     return ctx;
+  }
+
+  function enqueue(src, prio) {
+    if (!src) return;
+    var url = abs(src);
+    if (!url || buffers[url] || loading[url] || dqSeen[url]) return;
+    dqSeen[url] = 1;
+    if (prio) dq.unshift(url); else dq.push(url);
+    pump();
+  }
+
+  function pump() {
+    if (decoding >= MAX_CONC || !dq.length) return;
+    var url = dq.shift();
+    decoding++;
+    load(url).then(function () {
+      decoding--;
+      if (dq.length) idle(pump, { timeout: 900 });
+    }, function () { decoding--; });
   }
 
   function abs(u) {
@@ -52,6 +88,7 @@
       })
       .then(function (buf) {
         loading[url] = null;
+        dqSeen[url] = 1;
         buffers[url] = buf;
         order.push(url);
         while (order.length > MAX_BUF) {
@@ -168,7 +205,7 @@
   var NativeAudio = window.Audio;
   function HookedAudio(src) {
     var el = new NativeAudio(src);
-    if (src) load(src);
+    if (src) enqueue(src);          // 만들자마자 디코딩하지 않고 대기열에
     return el;
   }
   HookedAudio.prototype = NativeAudio.prototype;
@@ -183,7 +220,7 @@
         get: desc.get,
         set: function (v) {
           desc.set.call(this, v);
-          if (v) load(v);
+          if (v) enqueue(v);
         }
       });
     }
@@ -192,20 +229,13 @@
   /* 첫 손가락이 닿는 순간 오디오를 깨운다 (click 대기 없음) */
   /* 이미 만들어진 <audio> 들도 미리 받아 디코딩 (본체 스크립트가 먼저 실행됨) */
   function primeExisting() {
-    var urls = [];
+    /* 첫 화면에 꼭 필요한 한 곡(배경음)만 미리 받는다.
+       나머지 100여 개 효과음은 쓰는 방이 열릴 때/처음 손이 닿을 때 대기열로. */
     try {
-      var list = document.getElementsByTagName('audio');
-      for (var i = 0; i < list.length; i++) {
-        var u = list[i].getAttribute('src') || list[i].src;
-        if (u && urls.indexOf(u) < 0) urls.push(u);
-      }
       var app = document.getElementById('app');
       var scene = app && app.getAttribute('data-scene');
-      if (scene) urls.push('amb_' + scene + '.mp3');
+      if (scene) enqueue('amb_' + scene + '.mp3', true);
     } catch (e) {}
-    urls.forEach(function (u, i) {
-      setTimeout(function () { load(u); }, 40 * i);
-    });
   }
   primeExisting();
 
@@ -224,7 +254,16 @@
       return playUrl(src, { volume: typeof vol === 'number' ? vol : 1, muted: false, loop: false,
                             playbackRate: typeof rate === 'number' ? rate : 1 });
     },
-    preload: function (list) { (list || []).forEach(function (s) { load(s); }); },
+    /* 지금 방에 필요한 소리만 우선순위로 미리 디코딩 */
+    preload: function (list) { (list || []).forEach(function (s) { enqueue(s, true); }); },
+    ready: function (src) { return !!buffers[abs(src)]; },
+    pending: function () { return dq.length + decoding; },
+    stopAll: function () {
+      for (var i = live.length - 1; i >= 0; i--) {
+        try { live[i].node.stop(0); } catch (e) {}
+      }
+      live.length = 0;
+    },
     state: function () { return ctx ? ctx.state : 'none'; },
     decoded: function () { return Object.keys(buffers).length; },
     source: function () { return 'webaudio'; }

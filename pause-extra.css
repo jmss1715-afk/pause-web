@@ -1,0 +1,119 @@
+/* ─────────────────────────────────────────────────────────────
+   1분 휴식 · 1MIN — 📝 방명록 · 📤 공유 카드 (pause-extra.css)
+   기존 .sheet/.sheet-card/.pack-head/.pack-foot 톤을 그대로 잇는다.
+   ───────────────────────────────────────────────────────────── */
+
+/* ── 방명록 ─────────────────────────────────────────── */
+.gb-card{max-width:372px}
+.gb-stats{font-size:10.5px;color:#bfe9ff;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.gb-stats b{color:#fff;font-weight:900}
+.gb-lead{margin:2px 2px 9px;font-size:11px;line-height:1.5;color:rgba(255,255,255,.58)}
+
+.gb-notes{
+  display:grid;grid-template-columns:1fr 1fr;gap:7px;
+  max-height:min(46vh,300px);overflow-y:auto;overscroll-behavior:contain;
+  padding:3px 3px 5px;margin-bottom:9px;
+  -webkit-overflow-scrolling:touch;
+}
+.gb-empty{
+  grid-column:1 / -1;text-align:center;font-size:11.5px;line-height:1.7;
+  color:rgba(255,255,255,.45);padding:18px 8px;
+}
+.gb-note{
+  position:relative;border-radius:12px;padding:8px 9px 7px;
+  background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 2px 8px rgba(0,0,0,.18);
+  transform:rotate(-.5deg);
+}
+.gb-note.b{transform:rotate(.6deg)}
+.gb-note.c{transform:rotate(-.2deg)}
+.gb-note.d{transform:rotate(.35deg)}
+.gb-note::before{
+  content:"";position:absolute;left:8px;top:0;width:16px;height:2px;border-radius:2px;
+  background:rgba(125,211,252,.75);
+}
+.gb-note.a::before{background:rgba(190,242,255,.8)}
+.gb-note.b::before{background:rgba(255,214,140,.85)}
+.gb-note.c::before{background:rgba(196,181,253,.85)}
+.gb-note.d::before{background:rgba(134,239,172,.8)}
+.gb-nick{
+  display:block;font-size:10px;font-weight:800;color:#bfe9ff;letter-spacing:.2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.gb-text{
+  margin:3px 0 3px;font-size:11.5px;line-height:1.5;color:#eef3fb;
+  word-break:break-word;overflow-wrap:anywhere;
+}
+.gb-when{display:block;font-size:9px;color:rgba(255,255,255,.38);text-align:right}
+
+.gb-form{display:flex;gap:6px;align-items:center}
+.gb-form input{
+  font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.07);
+  border:1px solid var(--line);border-radius:11px;padding:9px 10px;min-width:0;
+  user-select:text;-webkit-user-select:text;
+}
+.gb-form input::placeholder{color:rgba(255,255,255,.32)}
+.gb-form input:focus{outline:none;border-color:rgba(125,211,252,.6);background:rgba(125,211,252,.08)}
+#gbNick{flex:0 0 84px}
+#gbText{flex:1 1 auto}
+.gb-form button{
+  flex:0 0 auto;font:inherit;font-size:12px;font-weight:800;color:#fff;cursor:pointer;
+  border:1px solid rgba(125,211,252,.55);background:rgba(125,211,252,.26);
+  border-radius:11px;padding:9px 12px;
+}
+.gb-form button:active{transform:scale(.97)}
+.gb-form button[disabled]{opacity:.55;cursor:default}
+.gb-foot .mini{flex:1}
+
+/* ── 공유 카드 ───────────────────────────────────────── */
+.share-modal{
+  position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(4,8,16,.58);backdrop-filter:blur(7px);
+  opacity:0;transition:opacity .22s ease;
+}
+.share-modal[hidden]{display:none}
+.share-modal.on{opacity:1}
+.share-card{
+  position:relative;width:100%;max-width:340px;border-radius:22px;padding:18px 16px 16px;
+  background:linear-gradient(168deg,rgba(24,38,58,.97),rgba(12,20,34,.98));
+  border:1px solid rgba(125,211,252,.30);
+  box-shadow:0 18px 48px rgba(0,0,0,.55);
+  text-align:center;
+  transform:translateY(8px) scale(.98);transition:transform .24s cubic-bezier(.2,.8,.3,1);
+}
+.share-modal.on .share-card{transform:none}
+.share-badge{
+  display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.4px;
+  color:#d9f4ff;background:rgba(125,211,252,.18);border:1px solid rgba(125,211,252,.42);
+  border-radius:999px;padding:4px 10px;
+}
+.share-line{margin:10px 0 3px;font-size:16px;font-weight:800;color:#fff;letter-spacing:-.2px}
+.share-sub{margin:0 0 11px;font-size:11px;line-height:1.55;color:rgba(255,255,255,.55)}
+.share-preview{
+  text-align:left;font-size:11.5px;line-height:1.6;color:#e8f2ff;
+  background:rgba(255,255,255,.07);border:1px dashed rgba(125,211,252,.34);
+  border-radius:13px;padding:10px 11px;margin-bottom:11px;
+  user-select:text;-webkit-user-select:text;word-break:break-all;
+}
+.share-acts{display:flex;gap:7px}
+.share-acts button{
+  flex:1;font:inherit;font-size:12px;font-weight:800;color:#fff;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.09);
+  border-radius:12px;padding:10px 8px;
+}
+.share-acts .share-copy{background:rgba(125,211,252,.24);border-color:rgba(125,211,252,.58)}
+.share-acts button:active{transform:scale(.97)}
+.share-x{
+  position:absolute;right:9px;top:9px;width:26px;height:26px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);
+  color:#cfd9ea;font-size:12px;line-height:1;cursor:pointer;
+}
+@media (max-width:359px){
+  .gb-notes{grid-template-columns:1fr}
+  #gbNick{flex:0 0 68px}
+}
+@media (prefers-reduced-motion:reduce){
+  .share-modal,.share-card{transition:none}
+  .gb-note{transform:none}
+}

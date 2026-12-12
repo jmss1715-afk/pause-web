@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://jmss1715-afk.github.io/pause-web/sitemap.xml
+Sitemap: https://1min-rest.pages.dev/sitemap.xml

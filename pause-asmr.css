@@ -1,4 +1,4 @@
-/* ── 1분 휴식 · 1MIN : 🎧 ASMR방 (왁뿌볼 · 꿀/슬라임 · 메탈 피젯) ── */
+/* ── 1분 휴식 · 1MIN : 🎧 ASMR방 (왁뿌볼 · 꿀/슬라임) ── */
 
 /* 방 전환 탭 */
 .rooms{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.38);
@@ -49,7 +49,7 @@
 .aitem:active{transform:scale(.96)}
 
 .asmr-stage{position:relative;flex:1;min-height:120px;border-radius:20px;
-  background:radial-gradient(58% 52% at 50% 46%,rgba(8,14,26,.34),rgba(8,14,26,0) 72%);
+  background:radial-gradient(62% 56% at 50% 48%,rgba(8,14,26,.20),rgba(8,14,26,0) 76%);
   touch-action:none;overflow:hidden}
 #asmrCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;
   -webkit-user-select:none;user-select:none;cursor:grab}
@@ -168,3 +168,40 @@ body[data-room="asmr"] .melon-strip{margin-top:2px}
 .sb-btn.hasping{position:relative}
 .sb-btn.hasping::after{content:'';position:absolute;top:-1px;right:-1px;width:7px;height:7px;border-radius:50%;
   background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,.9);animation:sbPulse 1.6s ease-in-out infinite}
+
+/* ── 왁뿌볼 고르기 패널 ─────────────────────────────── */
+.waxpick{position:fixed;inset:0;z-index:78;display:flex;align-items:center;justify-content:center;
+  padding:18px 14px calc(18px + env(safe-area-inset-bottom));background:rgba(4,8,16,.62);
+  backdrop-filter:blur(7px);opacity:0;transition:opacity .18s ease}
+.waxpick.in{opacity:1}
+.waxpick.out{opacity:0}
+.waxpick[hidden]{display:none !important}
+.waxpick-card{width:100%;max-width:420px;max-height:82vh;overflow:auto;border-radius:22px;
+  background:linear-gradient(180deg,rgba(26,32,48,.98),rgba(12,16,26,.99));
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 26px 70px rgba(0,0,0,.6);
+  padding:16px 15px 18px;transform:translateY(8px) scale(.98);transition:transform .2s cubic-bezier(.2,1,.35,1)}
+.waxpick.in .waxpick-card{transform:none}
+.waxpick-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.waxpick-head b{font-size:15px;font-weight:900;letter-spacing:-.3px}
+.waxpick-x{width:30px;height:30px;border-radius:99px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.08);color:#e8eefb;font-size:13px;cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center}
+.waxpick-sub{margin:0 0 12px;font-size:11px;font-weight:700;color:rgba(226,236,255,.62);line-height:1.4}
+.waxpick-fills{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:13px}
+.waxpick-fill{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#dbe4f6;
+  font:inherit;font-size:10px;font-weight:800;border-radius:11px;padding:8px 2px 7px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;transition:.15s;letter-spacing:-.3px}
+.waxpick-fill b{font-size:15px;line-height:1}
+.waxpick-fill.on{background:linear-gradient(180deg,rgba(167,139,250,.45),rgba(125,211,252,.24));
+  border-color:rgba(190,180,255,.55);color:#fff;box-shadow:0 3px 14px rgba(126,120,255,.28)}
+.waxpick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.waxpick-item{border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
+  color:#e6ecfa;font:inherit;font-size:10.5px;font-weight:800;border-radius:14px;padding:11px 4px 10px;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:.15s;
+  letter-spacing:-.3px;white-space:nowrap}
+.waxpick-item b{font-size:23px;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.waxpick-item.on{border-color:rgba(255,255,255,.42);background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.09))}
+.waxpick-item:active{transform:scale(.96)}
+.asmr-items.grab{cursor:grabbing}
+.asmr-items{cursor:grab}
+@media (max-height:640px){ .waxpick-item{padding:8px 3px 7px} .waxpick-item b{font-size:19px} }
